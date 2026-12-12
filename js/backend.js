@@ -77,7 +77,7 @@ setPhoto = dataUrl => {
 
 // The page is already drawn from this browser's saved copy. We refresh quietly.
 // We reload the page ONLY if the page was drawn for a different account than the real one.
-if (!location.pathname.endsWith("login.html")) {
+if (!/\/login(\.html)?$/.test(location.pathname)) {
   const who = () => { const p = getProfile() || {}; return JSON.stringify([p.uid, p.email, p.id, p.name, p.dept, p.batch, p.bio, p.birthdate]); };
   (async () => {
     const before = who();
@@ -111,7 +111,7 @@ if (copyButton) {
   copyButton.after(change);
 }
 // ---------- Online and last seen: tell the server while NUChat is open on screen ----------
-if (!location.pathname.endsWith("login.html")) {
+if (!/\/login(\.html)?$/.test(location.pathname)) {
   let tab = sessionStorage.getItem("nuchat-tab");
   if (!tab) sessionStorage.setItem("nuchat-tab", tab = crypto.randomUUID());
   let token = "", moving = false;
@@ -150,7 +150,7 @@ if (!location.pathname.endsWith("login.html")) {
 
 // ---------- New messages on pages other than Chats ----------
 addEventListener("DOMContentLoaded", async () => {
-  if (location.pathname.endsWith("login.html") || document.querySelector('script[src*="backend-chat"]')) return;
+  if (/\/login(\.html)?$/.test(location.pathname) || document.querySelector('script[src*="backend-chat"]')) return;
   const { data: { session } } = await db.auth.getSession();
   if (!session) return;
   const count = async () => {

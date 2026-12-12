@@ -8,4 +8,4 @@
 - Anonymous matching: two students become contacts only if both agree.
 
 ## Pages
-- [Home](https://YOUR-DOMAIN/): features, how to join and common questions
+- [Home](https://nuchatt.pages.dev/): features, how to join and common questions

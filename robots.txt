@@ -1,8 +1,13 @@
 User-agent: *
+Disallow: /chat
 Disallow: /chat.html
+Disallow: /groups
 Disallow: /groups.html
+Disallow: /explorer
 Disallow: /explorer.html
+Disallow: /profile
 Disallow: /profile.html
+Disallow: /settings
 Disallow: /settings.html
 
-Sitemap: https://YOUR-DOMAIN/sitemap.xml
+Sitemap: https://nuchatt.pages.dev/sitemap.xml
