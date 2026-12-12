@@ -1,4 +1,4 @@
-// Profile page. Demo only: everything is saved in this browser, nothing goes to a server.
+// Profile page. Details and the picture are saved to the database (see backend.js).
 const VISIBILITY_TEXT = { everyone: "Everyone can see", contacts: "My contacts can see", nobody: "Only you" };
 
 function iconButton(name, label, onclick) {
@@ -55,12 +55,12 @@ function render() {
 
   // About you
   const bioActions = [visibilityChip("bio")];
-  if (profile.bio) bioActions.push(emptyAction("Remove", () => { saveProfile({ bio: "" }); render(); toast("Bio removed"); }));
+  if (profile.bio) bioActions.push(emptyAction("Remove", async () => { if (await saveProfileOnline({ bio: "" })) { render(); toast("Bio removed"); } }));
   bioActions.push(iconButton("edit", profile.bio ? "Edit bio" : "Add bio", () => openEdit("e-bio")));
   fillRow("row-bio", "info", "Bio", profile.bio ? profile.bio : Object.assign(el("span", "empty"), { textContent: "Not added (optional)" }), bioActions);
 
   const birthActions = [visibilityChip("birthdate")];
-  if (profile.birthdate) birthActions.push(emptyAction("Remove", () => { saveProfile({ birthdate: "" }); render(); toast("Birthdate removed"); }));
+  if (profile.birthdate) birthActions.push(emptyAction("Remove", async () => { if (await saveProfileOnline({ birthdate: "" })) { render(); toast("Birthdate removed"); } }));
   birthActions.push(iconButton("edit", profile.birthdate ? "Edit birthdate" : "Add birthdate", () => openEdit("e-birth")));
   fillRow("row-birthdate", "calendar", "Birthdate", profile.birthdate ? formatDate(profile.birthdate) : Object.assign(el("span", "empty"), { textContent: "Not added (optional)" }), birthActions);
 
@@ -127,17 +127,21 @@ $("e-bio").addEventListener("input", updateCount);
 $("birth-clear").onclick = () => { $("e-birth").value = ""; setError($("e-birth"), ""); $("e-birth").focus(); };
 $("departments").append(...DEPARTMENTS.map(name => Object.assign(el("option"), { value: name })));
 
-form.onsubmit = event => {
+form.onsubmit = async event => {
   event.preventDefault();
   if (!checkForm(form)) return;
-  saveProfile({
+  const saveButton = form.querySelector("button.primary");
+  saveButton.disabled = true; // a double click must not save twice
+  const saved = await saveProfileOnline({
     name: form.elements.name.value.trim(),
     batch: form.elements.batch.value.trim(), dept: form.elements.dept.value.trim(),
     bio: form.elements.bio.value.trim(), birthdate: form.elements.birthdate.value
   });
+  saveButton.disabled = false;
+  if (!saved) return; // the message is already shown; the form stays open so nothing is lost
   $("edit-dialog").close();
   render();
-  toast("Profile saved (in this browser only)");
+  toast("Profile saved");
 };
 
 // ---------- Profile picture ----------
@@ -188,7 +192,7 @@ $("photo-apply").onclick = () => {
   }
   $("photo-dialog").close();
   render();
-  toast("Picture updated (in this browser only)");
+  toast("Picture updated");
 };
 $("photo-remove").onclick = () => {
   setPhoto("");

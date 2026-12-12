@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/explorer.css">
+<link rel="stylesheet" href="css/explorer-feed.css">
 <link rel="stylesheet" href="css/responsive.css">
 <link rel="stylesheet" href="css/theme.css">
 <script src="js/state.js"></script>
@@ -21,10 +22,13 @@
         <h1>Explorer</h1>
         <p class="sub">Posters for upcoming events. Each one disappears when its event ends.</p>
       </div>
-      <button type="button" class="primary" id="add-poster">Add poster</button>
+      <div class="ex-head-actions">
+        <button type="button" class="secondary" id="requests-open">Requests<span class="badge" id="requests-count" hidden></span></button>
+        <button type="button" class="primary" id="add-poster">Add poster</button>
+      </div>
     </header>
     <p id="ex-status" class="sub" role="status"></p>
-    <div id="posters" class="posters"></div>
+    <div id="feed" class="feed"></div>
   </div>
 </main>
 
@@ -47,6 +51,17 @@
       <button class="primary" id="add-post" disabled>Post</button>
     </div>
   </form>
+</dialog>
+
+<dialog class="modal" id="profile-dialog" aria-labelledby="profile-title">
+  <div class="dialog-head"><h2 id="profile-title">Profile</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <div class="dialog-body" id="profile-body"></div>
+  <div class="dialog-foot"><button type="button" class="primary" id="profile-action" hidden></button></div>
+</dialog>
+
+<dialog class="modal" id="requests-dialog" aria-labelledby="requests-title">
+  <div class="dialog-head"><h2 id="requests-title">Requests</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <div class="dialog-body" id="requests-list"></div>
 </dialog>
 
 <dialog class="modal" id="view-dialog">

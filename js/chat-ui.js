@@ -1,15 +1,13 @@
-// Chats and Groups pages. Demo only: nothing is sent, and messages reset when you reload.
+// Chats and Groups pages.
 const isGroups = document.body.dataset.page === "groups";
-const contactIds = new Set(DEFAULT_CONTACT_IDS); // people you chat with. Their privacy "My contacts" rules apply to you.
+const contactIds = new Set(); // people you chat with. Their privacy "My contacts" rules apply to you.
 
 const chats = isGroups ? GROUPS : [];
 let active = null;
 
 // What I am allowed to see of someone, using THEIR privacy settings.
-// Blocked people show no picture-dot and no status.
 function viewOf(person) {
-  const view = publicView(person, contactIds.has(person.id) ? "contact" : "stranger");
-  return isBlocked(person.id) ? { ...view, dot: false, status: "" } : view;
+  return publicView(person, contactIds.has(person.id) ? "contact" : "stranger");
 }
 
 function avatarFor(person, size = "") {
@@ -19,7 +17,7 @@ function avatarFor(person, size = "") {
 }
 
 const firstName = name => name.split(" ")[0];
-const memberName = id => id === "me" ? "You" : studentById(id)?.name || "Member";
+const memberName = id => id === "me" ? "You" : "Member";
 
 function statusLine(chat) {
   if (chat.group) return chat.members.map(id => id === "me" ? "You" : firstName(memberName(id))).join(", ");
@@ -56,11 +54,7 @@ function refreshHeader() {
   const text = el("span", "grow");
   text.append(el("b", "", active.name), el("small", "", statusLine(active)));
   $("who").replaceChildren(avatarFor(active), text);
-  const blocked = !active.group && isBlocked(active.id);
-  $("composer").hidden = blocked;
-  $("blockbar").hidden = !blocked;
-  if (blocked) $("blockbar").firstElementChild.textContent = `You blocked ${active.name}.`;
-  if ($("block")) $("block").textContent = blocked ? "Unblock" : "Block";
+  if ($("block")) $("block").hidden = !!active.group; // groups cannot be blocked
 }
 
 function openChat(chat) {
@@ -71,14 +65,6 @@ function openChat(chat) {
   document.body.classList.add("open");
   refreshHeader();
   renderMessages(chat);
-  renderList();
-}
-
-function toggleBlock(person) {
-  const now = !isBlocked(person.id);
-  setBlocked(person.id, now);
-  toast(now ? `${person.name} is blocked.` : `${person.name} is unblocked.`);
-  refreshHeader();
   renderList();
 }
 
@@ -124,9 +110,8 @@ function showDetails() {
         row.append(avatarEl({ photo: getPhoto(), label: "You" }));
         text.append(el("b", "", "You"));
       } else {
-        const student = studentById(id);
-        row.append(avatarFor(student));
-        text.append(el("b", "", student.name), el("small", "", viewOf(student).status));
+        row.append(avatarEl({ label: "Member" }));
+        text.append(el("b", "", "Member"));
       }
       row.append(text);
       members.append(row);
@@ -149,9 +134,9 @@ function showDetails() {
     copy.onclick = async () => toast(await copyText(active.id) ? "NUChat ID copied" : "Copy failed. Select the ID instead.");
     idRow.append(copy);
     info.append(idRow);
-    const block = el("button", "secondary danger-text", isBlocked(active.id) ? `Unblock ${firstName(active.name)}` : `Block ${firstName(active.name)}`);
+    const block = el("button", "secondary danger-text", `Block ${firstName(active.name)}`);
     block.type = "button";
-    block.onclick = () => { toggleBlock(active); showDetails(); };
+    block.onclick = () => toggleBlock(active); // toggleBlock is in backend-chat.js
     body.append(card, info, block);
   }
   openDialog($("details"));
@@ -174,12 +159,6 @@ $$("[data-demo]").forEach(b => { b.onclick = () => toast(b.dataset.demo); });
   button.onclick = () => { $("text").value += emoji; $("text").focus(); };
   $("emojis").append(button);
 });
-$$("[data-pick]").forEach(b => { b.onclick = () => { $("file").accept = b.dataset.pick; $("file").click(); }; });
-$("file").onchange = () => {
-  if ($("file").files[0]) addMessage(active, "📎 " + $("file").files[0].name);
-  $("file").value = "";
-  renderList();
-};
 $("composer").onsubmit = event => {
   event.preventDefault();
   const text = $("text").value.trim();
@@ -191,17 +170,11 @@ $("composer").onsubmit = event => {
 $("search").oninput = renderList;
 $("back").onclick = () => document.body.classList.remove("open");
 $("who").onclick = $("info").onclick = showDetails;
-$("clear").onclick = () => { active.messages = []; renderMessages(active); renderList(); };
 if ($("block")) $("block").onclick = () => toggleBlock(active);
-if ($("unblock")) $("unblock").onclick = () => toggleBlock(active);
 
 $("new").onclick = () => {
   if (!isGroups) return openFinder();
-  const name = prompt("Group name (demo)")?.trim();
-  if (!name) return;
-  const chat = { name, group: true, members: ["me"], messages: [] };
-  chats.unshift(chat);
-  openChat(chat);
+  toast("Creating groups is not available yet.");
 };
 
 // ---------- New chat: students are found ONLY by their exact 10-digit NUChat ID ----------
@@ -220,54 +193,5 @@ function finderMessage(text) {
   $("finder-form").classList.toggle("invalid", !!text);
 }
 
-function showFound(student) {
-  const view = viewOf(student);
-  const isContact = contactIds.has(student.id);
-  const card = el("div", "found");
-  card.append(avatarFor(student, "big"), el("h3", "", student.name), el("p", "", student.dept));
-  if (view.status) card.append(el("p", "muted", view.status));
-  if (view.bio) card.append(el("p", "", view.bio));
-  if (view.birthdate) card.append(el("p", "muted", "Birthdate: " + formatDate(view.birthdate)));
-  card.append(el("p", "muted", isContact ? "Already in your chats." : "Showing only what this student shares with people who are not their contacts."));
-  const actions = el("div", "actions");
-  if (isBlocked(student.id)) {
-    card.append(el("p", "muted", "You blocked this student."));
-    const unblock = el("button", "secondary", "Unblock");
-    unblock.type = "button";
-    unblock.onclick = () => { setBlocked(student.id, false); toast(`${student.name} is unblocked.`); showFound(student); };
-    actions.append(unblock);
-  } else {
-    const message = el("button", "primary", "Message");
-    message.type = "button";
-    message.onclick = () => {
-      let chat = chats.find(c => c.id === student.id);
-      if (!chat) {
-        contactIds.add(student.id);
-        chats.unshift(chat = { ...student, messages: [] });
-      }
-      $("finder").close();
-      openChat(chat);
-    };
-    actions.append(message);
-  }
-  card.append(actions);
-  $("finder-result").replaceChildren(card);
-}
-
-if (!isGroups) {
-  $("finder-form").onsubmit = event => {
-    event.preventDefault();
-    const raw = $("finder-id").value.trim();
-    if (!raw) return finderMessage("Enter a 10-digit NUChat ID.");
-    if (!/^[0-9 ]+$/.test(raw)) return finderMessage("A NUChat ID has digits only. Names, emails and student IDs cannot be used.");
-    const id = raw.replace(/ /g, "");
-    if (id.length !== 10) return finderMessage("A NUChat ID has exactly 10 digits.");
-    if (id === getProfile().id) return finderMessage("That is your own NUChat ID.");
-    const student = studentById(id);
-    if (!student) return finderMessage("No student has that NUChat ID.");
-    finderMessage("");
-    showFound(student);
-  };
-  $("finder-id").oninput = () => finderMessage("");
-}
+if (!isGroups) $("finder-id").oninput = () => finderMessage("");
 renderList();

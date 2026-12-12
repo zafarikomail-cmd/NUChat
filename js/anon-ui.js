@@ -17,7 +17,7 @@
 //    (those live in the database and keep no messages).
 //  - Closing a tab cannot always reach the server in time. The database therefore drops waiting students
 //    that stopped checking in for 30 seconds and clears old sessions by itself. See README.md, "Anonymous chat".
-const ANON_TIMEOUT = 90000, REQUEST_POLL = 30000;
+const ANON_TIMEOUT = 45000, REQUEST_POLL = 30000;
 const pending = s => s.request === "in" || s.request === "out";
 const accepted = s => s.request === "accepted";
 const live = s => s.status === "active";
@@ -64,13 +64,41 @@ const quiet = promise => Promise.resolve(promise).then(r => r, () => {}); // fir
 // It shows a moving clock, a progress bar, your choices, when the server was last asked, and a tip that changes with time.
 const WHO_WORDS = { male: "Male students", female: "Female students", anyone: "Anyone" };
 const clockText = ms => { const sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); };
-const searchUI = { clock: el("span", "anon-clock"), bar: el("span", "anon-bar-fill"), choices: el("small", "anon-choices"),
-  check: el("small", "anon-check"), tip: el("small", "anon-tip") };
-const barTrack = el("span", "anon-bar");
-barTrack.append(searchUI.bar);
+const searchUI = { clock: el("span", "anon-clock"), you: el("span", "anon-pill"), want: el("span", "anon-pill"),
+  problem: el("small", "anon-problem"), tip: el("p", "anon-tip") };
+searchUI.problem.textContent = "Connection problem. Trying again…";
+const radar = el("div", "anon-radar");
+radar.setAttribute("aria-hidden", "true");
+const radarCore = el("b");
+radarCore.innerHTML = icon("search");
+radar.append(el("i"), el("i"), el("i"), radarCore);
+const pills = el("div", "anon-pills");
+pills.append(searchUI.you, searchUI.want);
+const searchBody = el("div", "anon-search-body");
+searchBody.append(radar, el("b", "anon-search-title", "Looking for someone…"), searchUI.clock, pills, searchUI.problem, searchUI.tip);
 $("anon-searching").setAttribute("aria-live", "off"); // the clock changes every second: do not read it out
-$("anon-searching").replaceChildren(el("b", "anon-search-title", "Looking for someone…"), searchUI.clock, barTrack,
-  searchUI.choices, searchUI.check, searchUI.tip, button("Cancel", () => showStart(), "secondary"));
+$("anon-searching").replaceChildren(searchBody, button("Stop search", () => showStart(), "secondary anon-stop"));
+
+// Shown when nobody matched in time.
+const nobodyText = el("p", "anon-tip");
+const nobodyIcon = el("div", "anon-nobody-icon");
+nobodyIcon.setAttribute("aria-hidden", "true");
+nobodyIcon.innerHTML = icon("search");
+const nobodyBody = el("div", "anon-search-body");
+nobodyBody.append(nobodyIcon, el("b", "anon-search-title", "No one is available right now"), nobodyText);
+const nobodyActions = el("div", "anon-actions-row");
+nobodyActions.append(button("Try again", () => findSomeone(), "primary"), button("Change options", () => showStart(), "secondary"));
+$("anon-nobody").setAttribute("role", "status");
+$("anon-nobody").replaceChildren(nobodyBody, nobodyActions);
+function showNobody() {
+  stopSearch(); // also takes me off the waiting list on the server
+  const wish = normWish(anon.want);
+  nobodyText.textContent = "Nobody who is searching right now fits your choices." +
+    (wish !== "anyone" ? " Choosing “Anyone” helps you meet more people." : " Please try again in a moment.");
+  $("anon-searching").hidden = true;
+  $("anon-nobody").hidden = false;
+  nobodyActions.firstElementChild.focus();
+}
 // A message that stays on the start screen (a toast disappears too fast to read).
 const anonNote = el("p", "anon-note");
 anonNote.hidden = true;
@@ -81,15 +109,14 @@ const setNote = text => { anonNote.textContent = text || ""; anonNote.hidden = !
 function drawSearching() {
   const ms = searchBegan ? Date.now() - searchBegan : 0, secs = ms / 1000;
   const gender = normGender(anon.gender), wish = normWish(anon.want);
-  searchUI.clock.textContent = `${clockText(ms)} · searching for up to ${ANON_TIMEOUT / 1000} seconds`;
-  searchUI.bar.style.width = Math.min(100, (ms / ANON_TIMEOUT) * 100) + "%";
-  searchUI.choices.textContent = `You: ${gender ? (gender === "male" ? "Male" : "Female") : "Not shared"} · Looking for: ${WHO_WORDS[wish] || wish}`;
-  searchUI.check.textContent = checkFailed ? "Connection problem. Trying again…"
-    : lastCheck ? `Last checked ${Math.round((Date.now() - lastCheck) / 1000)} s ago` : "Contacting the server…";
+  searchUI.clock.textContent = clockText(ms);
+  searchUI.you.textContent = `You: ${gender ? (gender === "male" ? "Male" : "Female") : "Not shared"}`;
+  searchUI.want.textContent = `Looking for: ${WHO_WORDS[wish] || wish}`;
+  searchUI.problem.hidden = !checkFailed;
   let tip = "You can keep this page open. We will tell you as soon as someone fits.";
-  if (secs >= 10) tip = "Still looking. You only match with someone who is searching right now and whose choices fit yours. Students you already chat with are skipped.";
+  if (secs >= 10) tip = "Still looking. You only match with someone who is searching right now and whose choices fit yours.";
   if (secs >= 25 && wish !== "anyone") tip = gender ? "No match yet. Choosing “Anyone” helps you meet more people."
-    : "You chose “Prefer not to say” for “I am”, so you can only meet people who chose “Anyone”. Choose your gender, or “Anyone”, to be found more easily.";
+    : "You chose “Prefer not to say”, so you can only meet people who chose “Anyone”. Choose your gender, or “Anyone”, to be found more easily.";
   searchUI.tip.textContent = tip;
 }
 function startClock() {
@@ -171,6 +198,8 @@ function showStart() {
   $("anon-start").hidden = false;
   $("anon-form").hidden = false;
   $("anon-searching").hidden = true;
+  $("anon-nobody").hidden = true;
+  $("anon-start").classList.remove("is-searching");
   setNote("");
   save();
 }
@@ -181,6 +210,7 @@ async function findSomeone() {
   document.body.classList.add("open");
   if (!anon.want) return toast("Choose who you want to match with.");
   $("anon-form").hidden = true;
+  $("anon-start").classList.add("is-searching");
   $("anon-searching").hidden = false;
   searchingNow = true;
   const mine = searchRun;
@@ -196,11 +226,7 @@ async function findSomeone() {
   lastCheck = Date.now();
   searchTimer = setInterval(async () => {
     if (mine !== searchRun) return;
-    if (Date.now() - searchBegan > ANON_TIMEOUT) {
-      showStart();
-      setNote("Nobody matched in " + ANON_TIMEOUT / 1000 + " seconds. Only students who are searching right now, with choices that fit yours, can match. Try again, or choose “Anyone”.");
-      return toast("No one is available right now. Please try again in a moment.");
-    }
+    if (Date.now() - searchBegan > ANON_TIMEOUT) return showNobody();
     const result = await db.rpc("anon_status");
     if (mine !== searchRun) return;
     if (result.error || !result.data) { checkFailed = true; return drawSearching(); }
@@ -282,7 +308,6 @@ function drawRoom() {
   const isLive = live(s), talking = isLive && !s.gone;
   $("anon-archive").hidden = !(accepted(s) && s.status !== "archived"); // only added contacts can be archived
   $("anon-block").hidden = accepted(s);
-  $("anon-incoming").hidden = true; // the old demo button
   $("anon-status").textContent = isLive ? (s.gone ? "The other person left" : s.here ? "Anonymous chat" : "Connecting…")
     : s.status === "archived" ? "Archived" : "Ended";
   $("anon-messages").replaceChildren(...s.messages.map(m => {
@@ -433,8 +458,40 @@ $("anon-composer").onsubmit = event => {
 };
 ["gender", "want"].forEach(key => {
   $("anon-" + key).value = anon[key];
-  $("anon-" + key).onchange = event => { anon[key] = event.target.value; save(); };
+  $("anon-" + key).onchange = event => { anon[key] = event.target.value; save(); syncFind(); };
 });
+
+// ---------- Choice cards (they drive the hidden selects, so the rest of the code is unchanged) ----------
+const CHOICE_LABEL = { "": "Prefer not to say", male: "Male", female: "Female", anyone: "Anyone" };
+const CHOICE_ICON = { "": "lock", male: "user", female: "user", anyone: "groups" };
+function syncFind() {
+  $("anon-find").disabled = !anon.want;
+  $("anon-hint").hidden = !!anon.want;
+}
+function buildChoices(key) {
+  const select = $("anon-" + key), holder = document.querySelector(`[data-choices="${key}"]`);
+  select.hidden = true;
+  const cards = [...select.options].filter(o => o.value || key === "gender").map(option => {
+    const card = el("button", "anon-card");
+    card.type = "button";
+    card.setAttribute("role", "radio");
+    card.dataset.value = option.value;
+    card.innerHTML = icon(CHOICE_ICON[option.value] || "user");
+    card.append(el("span", "", CHOICE_LABEL[option.value] || option.text));
+    card.onclick = () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change")); // saves the choice and updates the Find button
+      paint();
+    };
+    return card;
+  });
+  const paint = () => cards.forEach(card => card.setAttribute("aria-checked", String(card.dataset.value === select.value)));
+  holder.replaceChildren(...cards);
+  paint();
+}
+buildChoices("gender");
+buildChoices("want");
+syncFind();
 $("anon-find").onclick = findSomeone;
 $("anon-new").onclick = () => { showStart(); document.body.classList.add("open"); };
 $("anon-back").onclick = $("anon-start-back").onclick = () => { showStart(); document.body.classList.remove("open"); };

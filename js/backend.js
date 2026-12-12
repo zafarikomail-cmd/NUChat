@@ -40,13 +40,23 @@ async function loadAccount() {
   if (open.error || own.error) throw open.error || own.error;
   const email = own.data.email;
   if (getProfile()?.email !== email && !restoreAccount(email)) createProfile({ email });
-  saveProfile({ uid, email, id: open.data.nuchat_id, name: open.data.full_name, sid: own.data.student_id,
-    dept: open.data.department, batch: open.data.batch });
+  saveProfile({ uid, email, created: session.user.created_at, id: open.data.nuchat_id, name: open.data.full_name, sid: own.data.student_id,
+    dept: open.data.department, batch: open.data.batch, bio: own.data.bio || "", birthdate: own.data.birthdate || "" });
   if (photo !== null) {
     keepLocalPhoto(photo);
     store.set("photo-checked", String(Date.now()));
   }
   return uid;
+}
+
+// Saves profile details to Supabase FIRST. This browser's copy changes only if the database accepted it.
+async function saveProfileOnline(change) {
+  const next = { ...getProfile(), ...change };
+  const { error } = await db.rpc("update_my_profile", {
+    p_name: next.name, p_dept: next.dept, p_batch: next.batch, p_bio: next.bio || "", p_birthdate: next.birthdate || null });
+  if (error) { toast("Not saved: " + error.message); return false; }
+  saveProfile(change);
+  return true;
 }
 
 // Pictures also go to Supabase, so other students can see them.
@@ -66,7 +76,7 @@ setPhoto = dataUrl => {
 // The page is already drawn from this browser's saved copy. We refresh quietly.
 // We reload the page ONLY if the page was drawn for a different account than the real one.
 if (!location.pathname.endsWith("login.html")) {
-  const who = () => JSON.stringify([getProfile()?.uid, getProfile()?.email]);
+  const who = () => { const p = getProfile() || {}; return JSON.stringify([p.uid, p.email, p.id, p.name, p.dept, p.batch, p.bio, p.birthdate]); };
   (async () => {
     const before = who();
     try {
@@ -84,8 +94,10 @@ if (copyButton) {
   change.type = "button";
   change.onclick = async () => {
     if (!confirm("Your old ID will stop working. Get a new one?")) return;
-    const { error } = await db.rpc("change_nuchat_id");
-    if (error) return toast(error.message);
+    change.disabled = true;
+    const { data, error } = await db.rpc("change_nuchat_id");
+    if (error || !data) { change.disabled = false; return toast(error ? error.message : "Could not get a new ID."); }
+    saveProfile({ id: data }); // show the new ID at once; the page was drawing the saved old one
     location.reload();
   };
   copyButton.after(change);

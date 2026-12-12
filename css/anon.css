@@ -9,20 +9,6 @@
 .app:not(.anon-mode) #anon-list,.app:not(.anon-mode) #anon-main{display:none}
 .app.anon-mode :is(#items,.list>.search,#new,.list-foot,#empty,#room){display:none!important}
 #anon-main{height:100%}
-#anon-start{height:100%;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;gap:12px;max-width:380px;margin:0 auto;padding:20px}
-#anon-form{display:grid;gap:12px}
-#anon-form select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
-#anon-searching{text-align:center}
-#anon-searching::before{content:"";display:block;width:44px;height:44px;margin:0 auto 14px;border:4px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-#anon-searching>*{display:block;margin-left:auto;margin-right:auto}
-.anon-search-title{font-size:18px}
-.anon-clock{margin:6px 0 10px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.anon-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.anon-bar-fill{display:block;height:100%;width:0;border-radius:3px;background:var(--green);transition:width 1s linear}
-.anon-choices,.anon-check,.anon-tip{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.4}
-.anon-tip{color:var(--text)}
-#anon-searching button{margin-top:16px}
 .anon-note{padding:10px 12px;border-radius:8px;background:var(--soft);font-size:13px;line-height:1.4}
 #anon-room{height:100%;display:flex;flex-direction:column;position:relative}
 #anon-room header,#anon-composer,#anon-actions,#anon-request{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--soft)}
@@ -37,3 +23,67 @@
 #anon-composer input{padding:10px 12px;border:1px solid transparent;border-radius:8px;background:var(--bg);color:var(--text)}
 #anon-messages .bubble small{margin-left:10px;font-size:11px}
 .list-foot-anon{padding:6px 12px;text-align:center}
+
+/* ================= Anonymous chat: find someone ================= */
+#anon-start{height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:18px;max-width:440px;margin:0 auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+#anon-start::before,#anon-start::after{content:"";flex:1} /* centres the content when there is room */
+#anon-start-back{align-self:flex-start}
+.anon-hero-icon svg,.anon-card svg,.anon-safe svg,.anon-radar svg,.anon-nobody-icon svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.anon-hero{display:grid;justify-items:center;gap:6px;text-align:center}
+.anon-hero-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;color:#fff;background:linear-gradient(135deg,var(--green),var(--sky,#3aa0e0));box-shadow:0 8px 20px rgba(30,63,149,.3)}
+.anon-hero-icon svg{width:30px;height:30px}
+.anon-hero h2{font-size:22px}
+.anon-hero p{color:var(--muted);font-size:14px}
+
+#anon-form{display:grid;gap:18px;animation:anon-in .3s ease both}
+.anon-group{border:0;display:grid;gap:10px;min-width:0}
+.anon-group legend{font-weight:600;font-size:14px;padding:0;margin-bottom:8px}
+.anon-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.anon-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:12px 6px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font-size:13px;line-height:1.2;text-align:center;cursor:pointer;transition:border-color .15s,background-color .15s,box-shadow .15s,transform .1s}
+.anon-card svg{width:24px;height:24px;color:var(--muted);transition:color .15s}
+.anon-card:hover{border-color:var(--field)}
+.anon-card:active{transform:scale(.97)}
+.anon-card[aria-checked=true]{border-color:var(--green);background:var(--soft);color:var(--green);font-weight:600;box-shadow:0 0 0 3px rgba(30,63,149,.15)}
+.anon-card[aria-checked=true] svg{color:var(--green)}
+.anon-safe{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--soft);color:var(--muted);font-size:13px;line-height:1.45}
+.anon-safe svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--green)}
+.anon-hint{text-align:center;color:var(--muted);font-size:13px;margin-bottom:-8px}
+#anon-find,.anon-stop,.anon-actions-row button{width:100%;padding:14px 20px;font-size:16px;font-weight:600;border-radius:26px}
+#anon-find{box-shadow:0 6px 16px rgba(30,63,149,.25)}
+#anon-find:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+#anon-find:not(:disabled):active{transform:scale(.98)}
+
+/* ---------- Searching and "no one available" ---------- */
+#anon-start.is-searching{justify-content:flex-start}
+#anon-start.is-searching::before,#anon-start.is-searching::after{display:none}
+#anon-start.is-searching>:not(#anon-searching):not(#anon-nobody){display:none}
+#anon-searching,#anon-nobody{flex:1;min-height:0;display:flex;flex-direction:column;animation:anon-in .35s ease both}
+.anon-search-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.anon-search-title{font-size:20px;font-weight:600}
+.anon-clock{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.anon-pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+.anon-pill{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:13px}
+.anon-problem{color:var(--danger)}
+.anon-tip{max-width:320px;min-height:3em;color:var(--muted);font-size:13px;line-height:1.5}
+.anon-stop{margin-top:16px;color:var(--danger);background:transparent;border:2px solid var(--danger)}
+.anon-stop:hover{background:var(--soft)}
+.anon-actions-row{display:grid;gap:10px;margin-top:16px}
+
+.anon-radar{position:relative;display:grid;place-items:center;width:200px;height:200px;margin:0 auto 14px}
+.anon-radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--green);opacity:0;animation:anon-ping 2.8s cubic-bezier(.2,.6,.3,1) infinite}
+.anon-radar i:nth-child(2){animation-delay:.9s}
+.anon-radar i:nth-child(3){animation-delay:1.8s}
+.anon-radar b{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;color:#fff;background:linear-gradient(135deg,var(--green),var(--sky,#3aa0e0));box-shadow:0 8px 24px rgba(30,63,149,.35);animation:anon-breathe 2.8s ease-in-out infinite}
+.anon-radar svg{width:34px;height:34px}
+.anon-nobody-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--soft);color:var(--muted)}
+.anon-nobody-icon svg{width:38px;height:38px}
+
+@keyframes anon-ping{0%{transform:scale(.35);opacity:.55}100%{transform:scale(1);opacity:0}}
+@keyframes anon-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes anon-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .anon-radar i{opacity:.25}
+  .anon-radar i:nth-child(1){transform:scale(.6)}
+  .anon-radar i:nth-child(2){transform:scale(.8)}
+}
+@media (max-width:360px){.anon-radar{width:160px;height:160px}.anon-card{font-size:12px}}

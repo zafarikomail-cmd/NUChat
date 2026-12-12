@@ -1,23 +1,23 @@
-# NUChat V1: frontend prototype
-Demo only: no backend, no real accounts, no messages are delivered.
-Everything you type is saved in your own browser only (localStorage).
+# NUChat V1
+A messenger for NUTECH students. Plain HTML, CSS and JavaScript with Supabase. Everything shown comes from the database:
+accounts, profiles, pictures, chats, Explorer posters, connection requests and anonymous matching.
+This browser only keeps a copy of your own details and chat list so pages open fast.
 
-Run: open `index.html` in a browser, or run `python -m http.server 8000` in this folder and open http://localhost:8000/. The index page opens the app at `login.html`.
+Run: `python -m http.server 8000` in this folder, then open http://localhost:8000/ (it opens `login.html`).
+Set your Supabase URL and publishable key in `js/config.js`. Never put a service_role key in the code.
 
-Log in with any @nutech.edu.pk email and any password (a demo account is made for that email).
-Or create an account: any 6 digits work as the code, because no email is sent.
+## SQL (run in Supabase > SQL Editor, in this order)
+1. `schema.sql`, `update.sql`, `broadcast.sql` and `anon.sql` (your original setup)
+2. `blocking.sql` (real blocking)
+3. `profile-save.sql` (saving profile details)
+4. `connect.sql` (Explorer requests)
+5. `real-data.sql` (account deletion, and a check of what is in the database)
 
-Pages: `login.html` (log in, sign up, 6-digit code, forgot password, new password), `chat.html`, `groups.html`, `profile.html`, `settings.html`.
-In New chat, try the demo NUChat IDs 6318470259 and 5839201746.
+## Not built yet
+Groups, file attachments, calls, read receipts, and server-side enforcement of the Privacy settings.
 
-`backend-later/` holds the earlier Supabase code. The frontend does not use it.
-
-## Anonymous chat: what the real backend must do
-The frontend keeps a live anonymous chat only in memory. Skipping someone (Next, End, Back, a new search, reload, closing the tab) removes them completely: no messages, no id, no Active/Requests/Archived entry, no unread dot. No blocked list is kept for skipping.
-Only two things may stay: people you added as contacts (they become normal contacts), and contact requests that are still waiting (a waiting request keeps no messages).
-
-The real backend must do the same:
-- Never store the anonymous session, its messages, or who was matched with whom, once the chat ends. Keep the live chat in a short-lived store (for example a realtime channel with no table behind it) and delete it on Next, End, disconnect or time-out.
+## Anonymous chat: what the backend must do
+- Never store the anonymous session, its messages, or who was matched with whom once the chat ends.
 - Do not log matches.
-- Write to the database only when BOTH students accept a contact request. Then create a normal conversation (members, messages) for them.
+- Write to the database only when BOTH students accept a contact request. Then create a normal conversation.
 - A waiting request stores only the two ids and is deleted when it is answered or withdrawn.

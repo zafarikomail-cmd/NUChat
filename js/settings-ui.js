@@ -1,5 +1,4 @@
-// Settings page. Demo only: choices are saved in this browser and change what the screens show.
-// Real privacy and security rules must be enforced by a server later.
+// Settings page. Password and account deletion go to Supabase. Privacy and notification choices are saved in this browser.
 const SECTIONS = { account: "Account", privacy: "Privacy", notifications: "Notifications", appearance: "Appearance", security: "Security", actions: "Account actions" };
 const isNarrow = () => matchMedia("(max-width: 720px)").matches;
 const settingsNow = () => getSettings();
@@ -95,56 +94,12 @@ function renderPrivacy() {
 }
 
 // ---------- Notifications ----------
-function beep() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return false;
-  const ctx = new Audio();
-  [660, 880].forEach((hz, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = hz;
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.14);
-    gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i * 0.14 + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.14 + 0.12);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(ctx.currentTime + i * 0.14);
-    osc.stop(ctx.currentTime + i * 0.14 + 0.13);
-  });
-  setTimeout(() => ctx.close(), 600);
-  return true;
-}
-
-function banner(title, text) {
-  $$(".banner").forEach(b => b.remove());
-  const node = el("div", "banner");
-  node.setAttribute("role", "status");
-  const words = el("div", "grow");
-  words.append(el("b", "", title), el("small", "", text));
-  node.append(avatarEl({ photo: STUDENTS[0].photo, label: title }), words);
-  document.body.append(node);
-  setTimeout(() => node.remove(), 4000);
-}
-
 function renderNotifications() {
   const notify = settingsNow().notify;
   $$("[data-notify]").forEach(box => {
     box.checked = notify[box.dataset.notify];
     box.onchange = () => {
       saveSettings({ notify: { ...settingsNow().notify, [box.dataset.notify]: box.checked } });
-    };
-  });
-  $$("[data-try]").forEach(button => {
-    button.onclick = () => {
-      const kind = button.dataset.try;
-      const notify = settingsNow().notify;
-      if (kind === "sound") {
-        if (!notify.sound) return toast("Sound is off, so no sound was played.");
-        return beep() ? toast("Played the notification sound") : toast("This browser cannot play sounds.");
-      }
-      if (!notify[kind]) return toast(kind === "messages" ? "Message notifications are off, so no alert was shown." : "Group notifications are off, so no alert was shown.");
-      if (kind === "messages") banner("Ayesha Khan", "Are you coming to the lab? (sample alert)");
-      else banner("NUTECH General", "Bilal: Not yet. (sample alert)");
-      if (notify.sound) beep();
     };
   });
 }
@@ -157,23 +112,30 @@ function renderAppearance() {
   });
 }
 
-// ---------- Security: blocked students ----------
-function renderBlocked() {
-  const ids = settingsNow().blocked;
+// ---------- Security: blocked students (kept on the server) ----------
+async function renderBlocked() {
   const box = $("blocked-list");
-  if (!ids.length) {
+  box.replaceChildren(el("p", "block-intro", "Loading..."));
+  const { data, error } = await db.rpc("my_blocked");
+  if (error) return box.replaceChildren(el("p", "block-intro", "Could not load blocked students: " + error.message));
+  if (!data.length) {
     box.replaceChildren(el("p", "block-intro", "You have not blocked anyone. To block a student, open the chat, choose the three dots, then Block."));
     return;
   }
-  box.replaceChildren(...ids.map(id => {
-    const student = studentById(id);
+  box.replaceChildren(...data.map(student => {
     const row = el("div", "member");
     const text = el("span", "grow");
-    text.append(el("b", "", student ? student.name : "Unknown student"), el("small", "", student ? student.dept : "NUChat ID " + id));
+    text.append(el("b", "", student.full_name), el("small", "", student.department || ""));
     const unblock = el("button", "secondary", "Unblock");
     unblock.type = "button";
-    unblock.onclick = () => { setBlocked(id, false); renderBlocked(); toast(`${student ? student.name : "Student"} is unblocked.`); };
-    row.append(avatarEl({ photo: student ? publicView(student, "stranger").photo : "", label: student ? student.name : "Student" }), text, unblock);
+    unblock.onclick = async () => {
+      unblock.disabled = true;
+      const result = await db.rpc("unblock_user", { target: student.id });
+      if (result.error) { unblock.disabled = false; return toast(result.error.message); }
+      toast(`${student.full_name} is unblocked.`);
+      renderBlocked();
+    };
+    row.append(avatarEl({ label: student.full_name }), text, unblock);
     return row;
   }));
 }
@@ -188,22 +150,41 @@ $$("[data-open]").forEach(button => {
   };
 });
 
-$("pw-form").onsubmit = event => {
+$("pw-form").onsubmit = async event => {
   event.preventDefault();
-  if (!checkForm(event.target)) return;
-  // Nothing is stored. There is no server to change the password on.
+  const form = event.target;
+  if (!checkForm(form)) return;
+  const save = form.querySelector("button.primary");
+  save.disabled = true;
+  // Check the current password first, then set the new one.
+  const check = await db.auth.signInWithPassword({ email: getProfile().email, password: form.elements.current.value });
+  if (check.error) { save.disabled = false; return setError($("pw-current"), "Your current password is not correct."); }
+  const result = await db.auth.updateUser({ password: form.elements.next.value });
+  save.disabled = false;
+  if (result.error) return toast(result.error.message);
   $("pw-dialog").close();
-  toast("Demo only: your password was not changed.");
+  toast("Password changed.");
 };
 
 $("logout-confirm").onclick = async () => { await db.auth.signOut({ scope: "local" }); endSession(); location.href = "login.html"; };
 
 $("delete-word").oninput = () => { $("delete-confirm").disabled = $("delete-word").value.trim() !== "DELETE"; };
-$("delete-form").onsubmit = event => {
+$("delete-form").onsubmit = async event => {
   event.preventDefault();
   if ($("delete-word").value.trim() !== "DELETE") return;
+  $("delete-confirm").disabled = true;
+  const uid = getProfile().uid;
+  const { error } = await db.rpc("delete_my_account"); // needs real-data.sql
+  if (error) { $("delete-confirm").disabled = false; return toast("Could not delete: " + error.message); }
+  // Remove my picture and poster files too (best effort).
+  try {
+    await db.storage.from("avatars").remove([uid + ".jpg"]);
+    const { data: files } = await db.storage.from("events").list(uid);
+    if (files?.length) await db.storage.from("events").remove(files.map(f => `${uid}/${f.name}`));
+  } catch { /* the account is already gone */ }
+  await db.auth.signOut({ scope: "local" }).catch(() => {});
   store.clearAll();
-  store.set("flash", "Demo account data was cleared from this browser.");
+  endSession();
   location.href = "login.html";
 };
 

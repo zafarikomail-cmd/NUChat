@@ -21,11 +21,9 @@
     <button type="button" class="primary" id="anon-new">Find someone</button>
     <div class="anon-tabs"><button type="button" data-section="active">Active</button><button type="button" data-section="requests">Requests</button><button type="button" data-section="archived">Archived</button></div>
     <div id="anon-items"></div>
-    <p class="demo list-foot-anon">Demo: saved in this browser only.</p>
   </div>
   <div class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search chats" aria-label="Search chats"></div>
   <div id="items"></div>
-  <p class="demo list-foot">Demo data. Nothing is sent to anyone.</p>
 </aside>
 <main class="chat">
   <div id="empty">
@@ -37,34 +35,42 @@
     <header>
       <button class="icon" id="back" data-icon="back" aria-label="Back to chats"></button>
       <button id="who"></button>
-      <button class="icon" data-icon="video" data-demo="Video calls are not part of V1" aria-label="Video call"></button>
-      <button class="icon" data-icon="phone" data-demo="Voice calls are not part of V1" aria-label="Voice call"></button>
       <button class="icon" data-icon="more" data-menu="options" aria-label="More options" aria-haspopup="true"></button>
-      <div class="menu" id="options" hidden><button id="info">View details</button><button id="block">Block</button><button id="clear">Clear messages</button></div>
+      <div class="menu" id="options" hidden><button id="info">View details</button><button id="block">Block</button></div>
     </header>
     <div id="messages"></div>
     <div class="menu" id="emojis" hidden></div>
-    <div class="menu" id="attach" hidden><button data-pick="image/*">Photo</button><button data-pick="">Document</button></div>
     <form id="composer">
       <button type="button" class="icon" data-icon="smile" data-menu="emojis" aria-label="Emoji"></button>
-      <button type="button" class="icon" data-icon="clip" data-menu="attach" aria-label="Attach"></button>
       <input id="text" placeholder="Type a message" autocomplete="off" aria-label="Type a message">
       <button class="icon send" data-icon="send" aria-label="Send"></button>
-      <input type="file" id="file" hidden>
     </form>
-    <div id="blockbar" hidden><span></span><button type="button" class="link" id="unblock">Unblock</button></div>
   </section>
   <div id="anon-main">
     <div id="anon-start">
       <button type="button" class="link" id="anon-start-back">Back</button>
-      <h2>Anonymous chat</h2>
-      <div id="anon-form">
-        <label>I am (optional)<select id="anon-gender"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option></select></label>
-        <label>Match with<select id="anon-want"><option value="">Choose…</option><option value="anyone">Anyone</option><option value="male">Male students</option><option value="female">Female students</option></select></label>
-        <p class="demo">Both people’s preferences must fit. Names and profiles stay hidden unless a contact request is accepted. Don’t share personal details; anonymity is not absolute.</p>
-        <button type="button" class="primary" id="anon-find">Find Someone</button>
+      <div class="anon-hero">
+        <span class="anon-hero-icon" data-icon="shield"></span>
+        <h2>Anonymous chat</h2>
+        <p>Meet a fellow NUTECH student. Names and profiles stay hidden.</p>
       </div>
-      <p id="anon-searching" role="status" hidden>Searching…</p>
+      <div id="anon-form">
+        <fieldset class="anon-group" role="radiogroup" aria-labelledby="anon-gender-label">
+          <legend id="anon-gender-label">I am <small>(optional)</small></legend>
+          <select id="anon-gender" aria-labelledby="anon-gender-label"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option></select>
+          <div class="anon-cards" data-choices="gender"></div>
+        </fieldset>
+        <fieldset class="anon-group" role="radiogroup" aria-labelledby="anon-want-label">
+          <legend id="anon-want-label">Match with</legend>
+          <select id="anon-want" aria-labelledby="anon-want-label"><option value="">Choose…</option><option value="anyone">Anyone</option><option value="male">Male students</option><option value="female">Female students</option></select>
+          <div class="anon-cards" data-choices="want"></div>
+        </fieldset>
+        <p class="anon-safe"><span data-icon="info"></span><span>Both people’s preferences must fit. Names and profiles stay hidden unless a contact request is accepted. Don’t share personal details; anonymity is not absolute.</span></p>
+        <p class="anon-hint" id="anon-hint">Choose who you want to meet to continue.</p>
+        <button type="button" class="primary" id="anon-find" disabled>Find someone</button>
+      </div>
+      <div id="anon-searching" hidden></div>
+      <div id="anon-nobody" hidden></div>
     </div>
     <section id="anon-room" hidden>
       <header>
@@ -72,7 +78,7 @@
         <img class="avatar" src="assets/images/default-avatar.png" alt="" width="40" height="40">
         <span class="grow"><b>Anonymous</b><br><small id="anon-status"></small></span>
         <button type="button" class="icon" data-icon="more" data-menu="anon-menu" aria-label="Safety options"></button>
-        <div class="menu" id="anon-menu" hidden><button type="button" id="anon-report">Report user</button><button type="button" id="anon-block">Block user</button><button type="button" id="anon-archive">Archive</button><button type="button" id="anon-incoming">Demo: they send a request</button></div>
+        <div class="menu" id="anon-menu" hidden><button type="button" id="anon-report">Report user</button><button type="button" id="anon-block">Block user</button><button type="button" id="anon-archive">Archive</button></div>
       </header>
       <div id="anon-messages"></div>
       <div id="anon-request" aria-live="polite"></div>
@@ -109,7 +115,6 @@
 <script src="js/chat-ui.js"></script>
 <script src="js/backend-chat.js"></script>
 <script src="js/info-panel.js"></script>
-<script src="js/anon-data.js"></script>
 <script src="js/anon-ui.js"></script>
 </body>
 </html>

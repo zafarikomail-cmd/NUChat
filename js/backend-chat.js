@@ -8,9 +8,8 @@
 //  4. The list uses the preview from my_chats. The full history of a chat loads only when it is opened.
 //  5. Pictures: one batch of signed URLs, reused for 15 minutes.
 let myUid = null;
-const keepLocalMessage = addMessage;
 const clock = iso => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const asMessage = row => ({ key: row.id, text: row.body, time: clock(row.created_at), mine: row.sender_id === myUid });
+const asMessage = row => ({ key: row.id, text: row.body, time: clock(row.created_at), at: row.created_at, mine: row.sender_id === myUid });
 const shown = conv => chats.find(c => c.conv === conv);
 const PHOTO_FRESH = 15 * 60 * 1000, PHOTO_VALID = 24 * 60 * 60; // reuse for 15 min; link valid 24 h
 const sig = c => c ? [c.name, c.photo, c.lastAt, c.messages.at(-1)?.key, c.messages.length].join("|") : "";
@@ -21,12 +20,36 @@ function writeCache() {
   store.setJSON("chatcache", chats.filter(c => c.conv).map(c => ({
     conv: c.conv, uid: c.uid, id: c.id, name: c.name, dept: c.dept, batch: c.batch,
     photo: c.photo || "", photoAt: c.photoAt || 0, lastAt: c.lastAt || "", unread: c.unread || 0,
-    last: [...c.messages].reverse().find(m => !m.demo) || null
+    last: [...c.messages].reverse().find(m => !m.sending) || null
   })));
 }
 const cacheSoon = () => { clearTimeout(cacheTimer); cacheTimer = setTimeout(writeCache, 300); };
 addEventListener("pagehide", writeCache);
 
+// Close the open chat (used when a chat disappears because of a block).
+function leaveChat() {
+  active = null;
+  $("room").hidden = true;
+  $("empty").hidden = false;
+  document.body.classList.remove("open");
+  if ($("details").open) $("details").close();
+  if (typeof fillPanel === "function") fillPanel();
+}
+
+// Block: the server stops messages both ways and hides both people's details from each other.
+async function toggleBlock(person) {
+  if (!person.uid) return;
+  if (!confirm(`Block ${person.name}? You will not be able to message each other, and neither of you will see the other's details. You can unblock later in Settings > Security.`)) return;
+  const { error } = await db.rpc("block_user", { target: person.uid });
+  if (error) return toast("Could not block: " + error.message);
+  const index = chats.indexOf(person);
+  if (index >= 0) chats.splice(index, 1);
+  if (person === active) leaveChat();
+  renderList();
+  writeCache();
+  toast(`${person.name} is blocked. Unblock in Settings > Security.`);
+  loadChats(true);
+}
 // The ONLY place a chat is added. No await inside, so two runs cannot add the same chat twice.
 function claim(data) {
   let chat = chats.find(c => c.conv === data.conv) || chats.find(c => c.id === data.id);
@@ -115,9 +138,11 @@ async function syncChats() {
   // From here to the end of the function there is NO await.
   let changed = false;
   const reload = [];
+  const keep = new Set(); // chats that still exist for me (blocked chats are not sent by the server)
   for (const { item, uid } of direct) {
     const person = people.data.find(p => p.id === uid);
     if (!person) continue;
+    keep.add(item.id);
     const before = sig(shown(item.id) || chats.find(c => c.id === person.nuchat_id));
     const chat = claim({ conv: item.id, uid, id: person.nuchat_id, name: person.full_name,
       dept: person.department, batch: person.batch, lastAt: item.last_at });
@@ -135,9 +160,12 @@ async function syncChats() {
     }
     if (sig(chat) !== before) changed = true;
   }
-  const keep = new Set(direct.map(d => d.item.id));
   for (let i = chats.length - 1; i >= 0; i--) {
-    if (chats[i].conv && !keep.has(chats[i].conv)) { chats.splice(i, 1); changed = true; }
+    if (chats[i].conv && !keep.has(chats[i].conv)) {
+      if (chats[i] === active) leaveChat();
+      chats.splice(i, 1);
+      changed = true;
+    }
   }
   chats.sort(byRecent);
   if (changed) renderList();
@@ -170,23 +198,28 @@ const openChatCore = openChat;
 openChat = chat => { openChatCore(chat); cacheSoon(); loadHistory(chat); };
 
 // ---------- Sending ----------
-addMessage = async (chat, text) => {
-  if (!chat.conv) return keepLocalMessage(chat, text);
-  const draft = { text, time: clock(Date.now()), mine: true, demo: true }; // clock icon while sending
+async function addMessage(chat, text) {
+  if (!chat.conv) return;
+  const draft = { text, time: clock(Date.now()), at: new Date().toISOString(), mine: true, sending: true }; // clock icon while sending
   chat.messages.push(draft);
   redraw(chat);
   const { data, error } = await db.from("messages").insert({ conversation_id: chat.conv, body: text }).select().single();
-  if (error) toast("Not sent: " + error.message);
+  const refused = error && error.code === "42501"; // the server refused (for example, a block)
+  if (error) toast(refused ? "Message not sent." : "Not sent: " + error.message);
   chat.messages = chat.messages.filter(m => m !== draft && !(data && m.key === data.id));
   if (data) { chat.messages.push(asMessage(data)); chat.lastAt = data.created_at; }
   redraw(chat);
-};
+  if (refused) loadChats(true); // find out if this chat is gone
+}
 
 // ---------- New chat ----------
 $("finder-form").onsubmit = async event => {
   event.preventDefault();
-  const id = $("finder-id").value.replace(/ /g, "");
-  if (!/^\d{10}$/.test(id)) return finderMessage("A NUChat ID has exactly 10 digits.");
+  const raw = $("finder-id").value.trim();
+  if (!raw) return finderMessage("Enter a 10-digit NUChat ID.");
+  if (!/^[0-9 ]+$/.test(raw)) return finderMessage("A NUChat ID has digits only. Names, emails and student IDs cannot be used.");
+  const id = raw.replace(/ /g, "");
+  if (id.length !== 10) return finderMessage("A NUChat ID has exactly 10 digits.");
   if (id === getProfile().id) return finderMessage("That is your own NUChat ID.");
   const { data, error } = await db.rpc("find_student", { search_id: id });
   if (error || !data.length) return finderMessage(error ? error.message : "No student has that NUChat ID.");
@@ -207,6 +240,30 @@ $("finder-form").onsubmit = async event => {
   $("finder-result").replaceChildren(card);
 };
 
+// ---------- Alerts for new messages (settings: Notifications) ----------
+function beep() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  const ctx = new Audio();
+  [660, 880].forEach((hz, i) => {
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + i * 0.14;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.15, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.13);
+  });
+  setTimeout(() => ctx.close(), 600);
+}
+function notifyMessage(chat) {
+  const { notify } = getSettings();
+  if (!notify.messages) return;
+  toast(`New message from ${chat.name}`);
+  if (notify.sound) beep();
+}
+
 // ---------- Start: draw the saved list first, then go online ----------
 if (!isGroups) {
   loadCache();
@@ -215,6 +272,9 @@ if (!isGroups) {
 ready.then(async ok => {
   if (!ok) return;
   loadChats();
+  db.rpc("my_connection_requests").then(({ data }) => {
+    if (data && data.length) toast(`You have ${data.length} connection request${data.length > 1 ? "s" : ""}. Open Explorer, then Requests.`);
+  });
   await db.realtime.setAuth();
   db.channel("user:" + myUid, { config: { private: true } })
     .on("broadcast", { event: "new_message" }, ({ payload }) => {
@@ -225,6 +285,7 @@ ready.then(async ok => {
       if (chat.loaded) chat.messages.push(message); else chat.messages = [message];
       chat.lastAt = payload.created_at || new Date().toISOString();
       if (chat !== active && !message.mine) chat.unread = (chat.unread || 0) + 1;
+      if (!message.mine && (chat !== active || document.hidden)) notifyMessage(chat);
       redraw(chat);
     })
     .subscribe(status => { if (status === "SUBSCRIBED") loadChats(); });

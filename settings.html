@@ -63,18 +63,18 @@
           <output class="id-number" id="a-id" aria-label="Your NUChat ID"></output>
           <button type="button" class="secondary" id="a-copy"><span data-icon="copy"></span><span id="a-copy-label">Copy ID</span></button>
         </div>
-        <p class="block-intro">Random, permanent and cannot be changed. Classmates find you only with this ID.</p>
+        <p class="block-intro">Random. You cannot choose it, but you can get a new one with "Get a new ID" (the old one stops working). Classmates find you only with this ID.</p>
       </div>
       <div class="block">
         <h3 class="block-title">Account details</h3>
         <div class="info-row"><span data-icon="calendar"></span><div class="txt"><span class="k">Account created</span><span class="v" id="a-created"></span></div></div>
-        <div class="info-row"><span data-icon="info"></span><div class="txt"><span class="k">Where your data is kept</span><span class="v">Only in this browser. This is a frontend demo with no server.</span></div></div>
+        <div class="info-row"><span data-icon="info"></span><div class="txt"><span class="k">Where your data is kept</span><span class="v">On the NUChat server. This browser keeps a copy so pages open fast.</span></div></div>
       </div>
     </section>
 
     <!-- Privacy -->
     <section data-section="privacy" hidden>
-      <p class="notice">Choose who can see each part of your profile. In this demo the choices only change what these screens show. When a server is added, the server must enforce them.</p>
+      <p class="notice">Choose who can see each part of your profile. For now these choices are saved in this browser and change what your screens show. The server does not enforce them yet.</p>
       <div class="block">
         <h3 class="block-title">Who can see my information</h3>
         <div id="privacy-list"></div>
@@ -85,12 +85,11 @@
 
     <!-- Notifications -->
     <section data-section="notifications" hidden>
-      <p class="notice">Your choices are saved. In this demo "Try it" shows a sample alert so you can see them work. Real alerts need the backend later.</p>
+      <p class="notice">These choices are saved in this browser. When a message arrives while you are in another chat or on another tab, you get an alert, with a sound if Sound is on.</p>
       <div class="block">
         <h3 class="block-title">Alerts</h3>
-        <div class="set-row"><label class="txt" for="n-messages"><b>Message notifications</b><small>Alert me when a student sends me a message.</small></label><button type="button" class="link" data-try="messages">Try it</button><span class="switch"><input id="n-messages" type="checkbox" role="switch" data-notify="messages"><span class="track"></span></span></div>
-        <div class="set-row"><label class="txt" for="n-groups"><b>Group notifications</b><small>Alert me about new messages in my groups.</small></label><button type="button" class="link" data-try="groups">Try it</button><span class="switch"><input id="n-groups" type="checkbox" role="switch" data-notify="groups"><span class="track"></span></span></div>
-        <div class="set-row"><label class="txt" for="n-sound"><b>Sound</b><small>Play a short sound with alerts.</small></label><button type="button" class="link" data-try="sound">Try it</button><span class="switch"><input id="n-sound" type="checkbox" role="switch" data-notify="sound"><span class="track"></span></span></div>
+        <div class="set-row"><label class="txt" for="n-messages"><b>Message notifications</b><small>Alert me when a student sends me a message.</small></label><span class="switch"><input id="n-messages" type="checkbox" role="switch" data-notify="messages"><span class="track"></span></span></div>
+        <div class="set-row"><label class="txt" for="n-sound"><b>Sound</b><small>Play a short sound with alerts.</small></label><span class="switch"><input id="n-sound" type="checkbox" role="switch" data-notify="sound"><span class="track"></span></span></div>
       </div>
     </section>
 
@@ -121,7 +120,6 @@
         <div class="info-row"><span data-icon="mail"></span><div class="txt"><span class="k">Who can join</span><span class="v">Only people with an @nutech.edu.pk email.</span></div></div>
         <div class="info-row"><span data-icon="key"></span><div class="txt"><span class="k">Email check</span><span class="v">A 6-digit code confirms your email when you sign up and when you reset your password.</span></div></div>
         <div class="info-row"><span data-icon="hash"></span><div class="txt"><span class="k">Finding you</span><span class="v">Students find you only by your random NUChat ID, never by name, email or student ID.</span></div></div>
-        <div class="info-row"><span data-icon="alert"></span><div class="txt"><span class="k">Demo status</span><span class="v">These protections belong to the real app. This frontend demo has no server, so none of them are active yet.</span></div></div>
       </div>
     </section>
 
@@ -133,7 +131,7 @@
       </div>
       <div class="block">
         <h3 class="block-title danger-text">Delete account</h3>
-        <div class="set-row"><span class="txt"><b>Delete my account</b><small>In this demo it clears your profile, picture and settings from this browser.</small></span><button type="button" class="danger" data-open="delete-dialog"><span data-icon="trash"></span>Delete account</button></div>
+        <div class="set-row"><span class="txt"><b>Delete my account</b><small>Permanently deletes your account, picture, posters and the messages you sent.</small></span><button type="button" class="danger" data-open="delete-dialog"><span data-icon="trash"></span>Delete account</button></div>
       </div>
     </section>
 
@@ -145,7 +143,6 @@
   <div class="dialog-head"><h2 id="pw-title">Change password</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
   <form id="pw-form" novalidate class="dialog-form">
     <div class="dialog-body">
-      <p class="notice">Demo: your password is not stored anywhere, so nothing is really changed.</p>
       <div class="field">
         <label for="pw-current">Current password</label>
         <div class="input-wrap"><input id="pw-current" name="current" type="password" autocomplete="current-password" data-rule="currentPassword" aria-describedby="pw-current-error"><button type="button" class="reveal" data-reveal="pw-current" aria-label="Show password" aria-pressed="false"></button></div>
@@ -172,7 +169,7 @@
 
 <dialog id="logout-dialog" class="modal" aria-labelledby="logout-title">
   <div class="dialog-head"><h2 id="logout-title">Log out?</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
-  <div class="dialog-body"><p>You will go back to the login page. Your demo profile stays in this browser.</p></div>
+  <div class="dialog-body"><p>You will go back to the login page. You can log in again with the same email.</p></div>
   <div class="dialog-foot"><button type="button" class="secondary" data-close>Cancel</button><button type="button" class="primary" id="logout-confirm">Log out</button></div>
 </dialog>
 
@@ -180,8 +177,7 @@
   <div class="dialog-head"><h2 id="delete-title">Delete account?</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
   <form id="delete-form" novalidate class="dialog-form">
     <div class="dialog-body">
-      <p>This clears your demo profile, picture, privacy choices and blocked list from this browser. It cannot be undone.</p>
-      <p class="notice">Demo: nothing is deleted from a server because there is no server. In the real app this would delete your account.</p>
+      <p>This permanently deletes your account, profile, picture, posters and the messages you sent. It cannot be undone.</p>
       <div class="field">
         <label for="delete-word">Type DELETE to confirm</label>
         <input id="delete-word" autocomplete="off" autocapitalize="characters" spellcheck="false">

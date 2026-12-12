@@ -1,6 +1,7 @@
-// Everything this demo remembers lives in this browser (localStorage). Nothing is sent anywhere.
+// This browser's saved copy of the signed-in student (localStorage), so pages open fast.
+// The real data lives in Supabase and is copied here by backend.js.
 // Loaded in <head> so the saved theme is applied before the page is drawn.
-// Privacy rules here only change what the screens show. A real backend must enforce them later.
+// Privacy levels are saved in this browser only; the server does not enforce them yet.
 
 const DEFAULT_PHOTO = "assets/images/default-avatar.png";
 
@@ -38,8 +39,7 @@ const allowedFor = (level, viewer) => level === "everyone" || (level === "contac
 const DEFAULT_SETTINGS = {
   privacy: { photo: "everyone", bio: "everyone", birthdate: "contacts", online: "everyone", lastSeen: "contacts" },
   notify: { messages: true, groups: true, sound: true },
-  theme: "light",
-  blocked: []
+  theme: "light"
 };
 
 function getSettings() {
@@ -56,8 +56,7 @@ function getSettings() {
   return {
     privacy,
     notify,
-    theme: saved.theme === "dark" ? "dark" : "light",
-    blocked: Array.isArray(saved.blocked) ? saved.blocked.filter(id => typeof id === "string") : []
+    theme: saved.theme === "dark" ? "dark" : "light"
   };
 }
 
@@ -73,13 +72,6 @@ function applyTheme(theme) {
 }
 applyTheme(getSettings().theme);
 
-const isBlocked = id => getSettings().blocked.includes(id);
-function setBlocked(id, blocked) {
-  const list = getSettings().blocked.filter(x => x !== id);
-  if (blocked) list.push(id);
-  saveSettings({ blocked: list });
-}
-
 // ---------- Profile and picture ----------
 const getProfile = () => store.getJSON("profile", null);
 
@@ -89,14 +81,13 @@ function saveProfile(change) {
   return next;
 }
 
-// Starts a brand new demo account. The NUChat ID is made once here and never edited.
-// randomDemoId() comes from demo-data.js. A real backend must create and reserve IDs later.
+// Starts this browser's copy for an account. The real NUChat ID is created by the database and filled in by backend.js.
 function createProfile(data) {
   stashAccount();
   store.remove("anon");
   store.remove("settings");
   store.remove("photo");
-  const profile = { id: randomDemoId(), bio: "", birthdate: "", created: new Date().toISOString(), ...data };
+  const profile = { id: "", bio: "", birthdate: "", created: new Date().toISOString(), ...data };
   store.setJSON("profile", profile);
   applyTheme(getSettings().theme);
   return profile;
@@ -130,7 +121,7 @@ function applyMyPhoto() {
 }
 applyMyPhoto();
 
-// ---------- Session (demo only: there is no real login) ----------
+// ---------- Session (the real login is checked by backend.js) ----------
 const isLoggedIn = () => store.get("session") === "1" && !!getProfile();
 const startSession = () => store.set("session", "1");
 const endSession = () => store.remove("session");

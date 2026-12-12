@@ -1,0 +1,13 @@
+/* Explorer feed: one card per poster, newest first */
+.ex-head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#requests-open .badge { margin-left: 8px; }
+.feed { max-width: 520px; margin: 0 auto; display: grid; gap: 20px; padding-bottom: 24px; }
+.post { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.post-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.post-author { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.post-author:disabled { cursor: default; opacity: 1; }
+.post-author span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.post-picture { display: block; width: 100%; padding: 0; border: 0; background: var(--soft); cursor: pointer; }
+.post-picture img { display: block; width: 100%; max-height: 80vh; object-fit: contain; }
+.post-caption { margin: 0; padding: 10px 12px 12px; line-height: 1.4; overflow-wrap: anywhere; }
