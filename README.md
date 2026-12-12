@@ -2,7 +2,7 @@
 Demo only: no backend, no real accounts, no messages are delivered.
 Everything you type is saved in your own browser only (localStorage).
 
-Run: open `login.html` in a browser, or run `python -m http.server 8000` in this folder and open http://localhost:8000/login.html
+Run: open `index.html` in a browser, or run `python -m http.server 8000` in this folder and open http://localhost:8000/. The index page opens the app at `login.html`.
 
 Log in with any @nutech.edu.pk email and any password (a demo account is made for that email).
 Or create an account: any 6 digits work as the code, because no email is sent.
