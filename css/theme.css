@@ -17,6 +17,7 @@ button, a, .row, .poster { transition: background-color .15s, color .15s, box-sh
 /* The blue frame with floating panels */
 .app { height: calc(100dvh - 28px); margin: 14px; padding: 12px; gap: 12px; background: var(--frame); border-radius: 30px; box-shadow: 0 18px 50px rgba(22, 48, 107, .28); }
 .app > :is(.list, .chat, .page, .detail, #info-panel) { background: var(--bg); border: 0; border-radius: 22px; overflow: hidden; }
+.app > .page { overflow-y: auto; }
 .chat, .page { background: var(--wall); }
 #rail { background: transparent; border: 0; color: #fff; }
 #rail img { background: #fff; border-radius: 12px; padding: 3px; width: 44px; }
