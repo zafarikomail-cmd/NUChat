@@ -155,6 +155,7 @@ $("form-reset").addEventListener("submit", event => {
     if (error) { $("rp-password-error").textContent = error.message; return; }
     await db.auth.signOut(); // every device must log in with the new password
     $("li-email").value = flow.email;
+    $("li-password").value = ""; // drop the old password still in the box
     form.reset();
     flash("Password changed. Log in with your new password.");
     flow = null;
