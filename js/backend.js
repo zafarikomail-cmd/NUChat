@@ -24,6 +24,7 @@ async function downloadPhoto(uid) {
 
 // My own picture is checked online at most every 5 minutes (it is also kept in this browser).
 const MY_PHOTO_FRESH = 5 * 60 * 1000;
+const ACCOUNT_FRESH = 2 * 60 * 1000; // profile details are re-read from the server at most this often
 
 // Copies the signed-in student's real details into the page's local storage.
 // The three network calls (profile, private details, picture) now run together, not one after another.
@@ -80,7 +81,13 @@ if (!location.pathname.endsWith("login.html")) {
   (async () => {
     const before = who();
     try {
+      // Moving between pages: the saved copy is trusted for 2 minutes, so each page opens with no extra waiting.
+      // The login itself is still checked every time (it is read from this browser, not the network).
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) { endSession(); location.replace("login.html"); return; }
+      if (Date.now() - Number(store.get("account-checked") || 0) < ACCOUNT_FRESH && getProfile()?.uid === session.user.id) return;
       if (!await loadAccount()) { endSession(); location.replace("login.html"); return; }
+      store.set("account-checked", String(Date.now()));
     } catch (error) { toast("Could not reach Supabase: " + error.message); return; }
     if (before !== who()) location.reload();
     else applyMyPhoto(); // same account: just update the small picture, no reload
@@ -93,7 +100,7 @@ if (copyButton) {
   const change = el("button", "link", "Get a new ID");
   change.type = "button";
   change.onclick = async () => {
-    if (!confirm("Your old ID will stop working. Get a new one?")) return;
+    if (!await ask({ title: "Get a new ID?", text: "Your old ID will stop working.", ok: "Get new ID", symbol: "hash" })) return;
     change.disabled = true;
     const { data, error } = await db.rpc("change_nuchat_id");
     if (error || !data) { change.disabled = false; return toast(error ? error.message : "Could not get a new ID."); }
@@ -102,3 +109,65 @@ if (copyButton) {
   };
   copyButton.after(change);
 }
+// ---------- Online and last seen: tell the server while NUChat is open on screen ----------
+if (!location.pathname.endsWith("login.html")) {
+  let tab = sessionStorage.getItem("nuchat-tab");
+  if (!tab) sessionStorage.setItem("nuchat-tab", tab = crypto.randomUUID());
+  let token = "", moving = false;
+  const beat = async () => {
+    if (document.hidden || !navigator.onLine) return;
+    const { privacy } = getSettings();
+    await db.rpc("presence_beat", { p_tab: tab, p_online: privacy.online, p_seen: privacy.lastSeen });
+  };
+  // "keepalive" lets this message leave even while the tab is closing.
+  const offline = () => {
+    if (!token || moving) return;
+    fetch(SUPABASE_URL + "/rest/v1/rpc/presence_off", { method: "POST", keepalive: true,
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_tab: tab }) }).catch(() => {});
+  };
+  db.auth.onAuthStateChange((event, session) => { if (session) token = session.access_token; });
+  db.auth.getSession().then(({ data }) => { token = data.session?.access_token || ""; if (token) beat(); });
+  setInterval(beat, 15000);
+  document.addEventListener("visibilitychange", () => document.hidden ? offline() : beat());
+  addEventListener("online", beat);
+  addEventListener("pagehide", offline);
+  addEventListener("pageshow", () => { moving = false; beat(); });
+  // Going to another NUChat page is not "going offline".
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[href]");
+    if (link && link.origin === location.origin && !link.target && !event.ctrlKey && !event.metaKey) moving = true;
+  });
+  // A privacy change is saved on the server straight away.
+  const keepLocalSettings = saveSettings;
+  saveSettings = change => {
+    const next = keepLocalSettings(change);
+    if (change.privacy) db.rpc("presence_privacy", { p_online: next.privacy.online, p_seen: next.privacy.lastSeen }).then(() => {});
+    return next;
+  };
+}
+
+// ---------- New messages on pages other than Chats ----------
+addEventListener("DOMContentLoaded", async () => {
+  if (location.pathname.endsWith("login.html") || document.querySelector('script[src*="backend-chat"]')) return;
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return;
+  const count = async () => {
+    const { data, error } = await db.rpc("my_chats");
+    if (!error) setUnreadTotal(data.filter(c => c.unread && !c.is_group).length);
+  };
+  count();
+  setInterval(count, 15000);
+  await db.realtime.setAuth();
+  db.channel("user:" + session.user.id, { config: { private: true } })
+    .on("broadcast", { event: "new_message" }, async ({ payload }) => {
+      if (payload.sender_id === session.user.id) return;
+      count();
+      const { data } = await db.from("chat_prefs").select("*").eq("conversation_id", payload.conversation_id);
+      const { notify } = getSettings();
+      if (!notify.messages || data?.[0]?.muted) return;
+      messagePopup({ name: payload.sender_name || "New message", text: payload.body,
+        onOpen: () => { location.href = "chat.html?chat=" + encodeURIComponent(payload.conversation_id); } });
+    })
+    .subscribe();
+});

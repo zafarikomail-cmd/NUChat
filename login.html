@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<link rel="preconnect" href="https://geyretlsvjeljckexfan.supabase.co" crossorigin>
 <title>Log in | NUChat</title>
 <link rel="stylesheet" href="css/global.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/responsive.css">
 <script src="js/state.js"></script>
 </head>
 <body class="auth">
@@ -54,11 +56,13 @@
       </div>
       <div class="field">
         <label for="su-email">NUTECH email</label>
-        <input id="su-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@nutech.edu.pk" data-rule="email" aria-describedby="su-email-error">
+        <input id="su-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="f00000000@nutech.edu.pk" data-rule="email" aria-describedby="su-email-error">
         <p class="error" id="su-email-error" role="alert"></p>
       </div>
       <div class="field-row">
         <div class="field">
+          <label for="su-sid">Student ID</label>
+          <input id="su-sid" type="text" readonly tabindex="-1" placeholder="Filled from your email">
         </div>
         <div class="field">
           <label for="su-batch">Batch</label>
@@ -111,7 +115,7 @@
         </div>
         <p class="error" id="otp-error" role="alert"></p>
       </div>
-      <p class="notice">Demo: no email is sent. Type any 6 digits to continue.</p>
+      <p class="notice">Check your NUTECH inbox, and the spam folder.</p>
       <button class="primary wide">Continue</button>
     </form>
     <p class="switch-line"><button type="button" class="link" id="resend" disabled></button></p>
@@ -160,13 +164,12 @@
     <p class="switch-line"><a href="#login">Back to login</a></p>
   </section>
 
-  <p class="demo">Frontend demo. No account is checked and no email is sent.</p>
 </main>
 <script src="js/demo-data.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/otp-ui.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/vendor/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/backend.js"></script>
 <script src="js/auth-ui.js"></script>

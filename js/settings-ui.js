@@ -1,6 +1,6 @@
 // Settings page. Password and account deletion go to Supabase. Privacy and notification choices are saved in this browser.
 const SECTIONS = { account: "Account", privacy: "Privacy", notifications: "Notifications", appearance: "Appearance", security: "Security", actions: "Account actions" };
-const isNarrow = () => matchMedia("(max-width: 720px)").matches;
+const isNarrow = () => matchMedia("(max-width: 768px)").matches;
 const settingsNow = () => getSettings();
 
 // ---------- Sections (a list on the left, one section on the right) ----------
@@ -24,7 +24,7 @@ function route() {
   else openSection("account");
 }
 window.addEventListener("hashchange", route);
-matchMedia("(max-width: 720px)").addEventListener("change", route);
+matchMedia("(max-width: 768px)").addEventListener("change", route);
 $("back").onclick = () => {
   history.replaceState(null, "", location.pathname + location.search);
   document.body.classList.remove("open");
@@ -174,14 +174,14 @@ $("delete-form").onsubmit = async event => {
   if ($("delete-word").value.trim() !== "DELETE") return;
   $("delete-confirm").disabled = true;
   const uid = getProfile().uid;
-  const { error } = await db.rpc("delete_my_account"); // needs real-data.sql
-  if (error) { $("delete-confirm").disabled = false; return toast("Could not delete: " + error.message); }
-  // Remove my picture and poster files too (best effort).
+  // Picture and poster files go first: once the account is gone, they can no longer be removed.
   try {
     await db.storage.from("avatars").remove([uid + ".jpg"]);
     const { data: files } = await db.storage.from("events").list(uid);
     if (files?.length) await db.storage.from("events").remove(files.map(f => `${uid}/${f.name}`));
-  } catch { /* the account is already gone */ }
+  } catch { /* carry on with the account itself */ }
+  const { error } = await db.rpc("delete_my_account"); // needs real-data.sql
+  if (error) { $("delete-confirm").disabled = false; return toast("Could not delete: " + error.message); }
   await db.auth.signOut({ scope: "local" }).catch(() => {});
   store.clearAll();
   endSession();

@@ -1,18 +1,136 @@
-@media (min-width: 721px) { #back { display: none; } }
-@media (max-width: 720px) {
-  /* The icon bar moves to the bottom. Opening a chat (or a settings section) fills the screen. */
-  .app, .app.two { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 56px; }
-  .app #rail { grid-row: 2; flex-direction: row; justify-content: space-around; padding: 4px; border-right: 0; border-top: 1px solid var(--line); }
-  #rail img, #rail span { display: none; }
-  .app .chat, .app .detail { display: none; }
+/* =====================================================================
+   NUChat layout system. Loaded LAST on every page (after theme.css).
+   Colours and themes are NOT in this file; they stay in theme.css.
+
+   Breakpoints (mobile first thinking, written desktop first):
+     >= 1101px  desktop      icon bar | list | conversation (| info panel at >= 1200px)
+     769-1100   compact      same three columns, slimmer frame, narrower list
+     <= 768px   mobile       ONE screen at a time, icon bar moves to the bottom
+   A browser window snapped to half a screen lands in "compact" or "mobile",
+   so it never gets squeezed into the wide layout.
+   ===================================================================== */
+
+:root { --rail: 64px; --list: clamp(280px, 28vw, 400px); }
+@media (max-width: 1100px) { :root { --rail: 56px; --list: clamp(240px, 32vw, 320px); } }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+img, video { max-width: 100%; }
+button, a, input, select, textarea, summary { touch-action: manipulation; }
+button { -webkit-tap-highlight-color: transparent; }
+
+/* ---- Smooth page changes: the icon bar stays still, only the page fades ---- */
+@view-transition { navigation: auto; }
+#rail { view-transition-name: nuchat-rail; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+::view-transition-group(nuchat-rail) { animation: none; }
+
+/* ---- Columns ---- */
+.app, .app:not(.two):not(.info-on) { grid-template-columns: var(--rail) var(--list) minmax(0, 1fr); }
+.app.two { grid-template-columns: var(--rail) minmax(0, 1fr); }
+.app.info-on { grid-template-columns: var(--rail) clamp(250px, 22vw, 330px) minmax(0, 1fr) clamp(280px, 24vw, 330px); }
+.app > * { min-width: 0; min-height: 0; }
+#rail a:not(.avatar) { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+
+/* Very large screens: keep the app a comfortable width instead of stretching */
+@media (min-width: 1760px) { .app { max-width: 1760px; margin-inline: auto; } }
+
+/* Short windows (a phone held sideways, a very low browser window): no frame, all the height for the app */
+@media (max-height: 520px) and (min-width: 769px) {
+  .app { height: 100dvh; margin: 0; padding: 0; gap: 0; border-radius: 0; box-shadow: none; }
+  .app > :is(.list, .chat, .page, .detail, #info-panel) { border-radius: 0; }
+}
+
+/* Back arrows only exist where one screen is shown at a time */
+@media (min-width: 769px) { #back { display: none; } }
+
+/* Compact desktop windows */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .list > header { padding-left: 14px; }
+  .detail-body { padding: 16px; }
+  .page-inner { padding: 18px 14px 36px; }
+}
+
+/* ---- Inputs: 16px stops iPhone Safari from zooming the page when you tap a box ---- */
+@media (max-width: 768px), (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+  .icon { padding: 10px; }
+}
+
+/* =====================================================================
+   MOBILE (<= 768px): one screen at a time
+   ===================================================================== */
+@media (max-width: 768px) {
+  /* The whole app is exactly as tall as the visible area. viewport.js keeps --app-h / --app-top
+     in step with the real visible area, so the keyboard never covers the message box. */
+  /* These selectors are as specific as the desktop column rules above, and come later, so they win. */
+  .app, .app.two, .app.info-on, .app:not(.two):not(.info-on) {
+    position: fixed; top: var(--app-top, 0px); left: 0; right: 0; width: 100%;
+    height: 100vh; height: var(--app-h, 100dvh);
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+    margin: 0; gap: 0; border-radius: 0; box-shadow: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    overscroll-behavior: none;
+  }
+  .app > :is(.list, .chat, .page, .detail, #info-panel) { grid-row: 1; grid-column: 1; border-radius: 0; }
+  #info-panel { display: none !important; }
+
+  /* Bottom icon bar */
+  .app > #rail {
+    grid-row: 2; grid-column: 1; flex-direction: row; justify-content: space-around; align-items: center; gap: 0;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); border: 0;
+  }
+  #rail img, #rail > span { display: none; }
+  #rail a:not(.avatar) { flex: 1 1 0; max-width: 96px; border-radius: 14px; }
+  #rail .avatar { margin: 4px 0; }
+
+  /* Which screen is showing */
+  .app:not(.open) :is(.chat, .detail) { display: none; }
+  .app.open .list, .app.open #rail { display: none; }
   .app.open .chat { display: block; grid-row: 1 / 3; }
   .app.open .detail { display: flex; grid-row: 1 / 3; }
-  .app.open .list, .app.open #rail { display: none; }
+  .app.open > :is(.chat, .detail) { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .app.two .page { grid-row: 1; }
-  #messages { padding: 12px; }
-  .bubble { max-width: 85%; }
-  #composer { padding: 8px 4px; gap: 0; }
-  dialog.modal { width: calc(100vw - 16px); }
-  dialog.drawer { width: 100vw; }
-  .toast { bottom: 72px; }
+
+  /* While typing, the icon bar gets out of the way so the message box sits right above the keyboard */
+  html.kb .app > #rail { display: none; }
+  html.kb .app.open > :is(.chat, .detail) { padding-bottom: 0; }
+
+  /* Conversation */
+  #room > header, #anon-room header { padding: 6px 6px 6px 4px; min-height: 56px; }
+  #messages, #anon-messages { padding: 10px 10px; }
+  .bubble { max-width: 88%; }
+  #composer, #anon-composer { padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+  html.kb #composer, html.kb #anon-composer { padding-bottom: 8px; }
+  #composer input:not([type=file]) { padding: 11px 16px; }
+  .menu { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .search input { padding-top: 11px; padding-bottom: 11px; }
+
+  /* Pages and panels */
+  .detail-body { padding: 12px; }
+  .detail-head { padding: 6px 10px; min-height: 56px; }
+  .page-inner { padding: 12px 10px 24px; }
+  .segmented span { min-width: 0; padding: 8px 12px; }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  #popups { top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; width: calc(100vw - 20px); }
+
+  /* Pop-ups use the whole width */
+  dialog.modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  dialog.drawer { width: 100vw; height: 100dvh; }
+  dialog.ask { width: min(360px, calc(100vw - 24px)); }
+  .dialog-body { padding: 16px; }
+  .dialog-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Small phones */
+@media (max-width: 420px) {
+  .profile-head { padding: 18px 12px; }
+  .id-number { font-size: 22px; }
+  .ex-badge { display: none; }
+  .ex-topbar-in { flex-wrap: wrap; }
+  .ex-head-actions { margin-left: auto; }
+  .field-row { grid-template-columns: 1fr; }
+}
+
+/* Login and sign-up: the page itself scrolls, so the keyboard can never hide a field */
+body.auth { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 480px), (max-height: 720px) { body.auth { place-items: start center; } }

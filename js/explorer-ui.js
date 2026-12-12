@@ -1,11 +1,50 @@
 // Explorer: event posters shown as a scrolling feed. Pictures only; each disappears when its event ends.
 const POSTER = { maxSide: 1080, maxBytes: 250 * 1024, minLeadMs: 10 * 60 * 1000, maxLeadMs: 60 * 24 * 3600 * 1000 };
-const PERSON_FRESH = 50 * 60 * 1000;  // picture links last 1 hour, so we renew them before that
+const PERSON_FRESH = 25 * 60 * 1000;  // uploader details are re-read this often (their picture links last 1 hour)
 const CARD_FRESH = 40 * 60 * 1000;    // a card is rebuilt after this, so its picture link is renewed too
 const STALE_AFTER = 5 * 60 * 1000;    // coming back to the tab after this long reloads the feed
 let posters = [], upload = null, viewing = null, loadedAt = 0, previewUrl = "";
 const people = new Map(); // uploader id -> { name, bio, photo, at }
 const cards = new Map();  // post id -> { node, sig, at }  (cards are reused, so the feed does not flicker)
+
+// ---------- Picture links are remembered ----------
+// A picture link works for 1 hour. If we reuse the SAME link on the next visit, the browser already has the
+// picture saved and shows it at once instead of downloading it again.
+const URL_LIFE = 3600;              // seconds a picture link works
+const URL_FRESH = 25 * 60 * 1000;   // a saved link is reused for this long
+const urlCache = new Map();         // "bucket/path" -> { url, at }
+try { for (const [key, entry] of store.getJSON("ex-urls", [])) if (entry && Date.now() - entry.at < URL_FRESH) urlCache.set(key, entry); } catch { /* ignore */ }
+const saveUrls = () => store.setJSON("ex-urls", [...urlCache].filter(([, entry]) => Date.now() - entry.at < URL_FRESH));
+async function signed(bucket, paths) {
+  const out = new Map(), need = [];
+  for (const path of new Set(paths)) {
+    const hit = urlCache.get(bucket + "/" + path);
+    if (hit && Date.now() - hit.at < URL_FRESH) out.set(path, hit.url); else need.push(path);
+  }
+  if (need.length) {
+    const result = await db.storage.from(bucket).createSignedUrls(need, URL_LIFE);
+    (result.data || []).forEach(item => {
+      if (!item.signedUrl) return;
+      out.set(item.path, item.signedUrl);
+      urlCache.set(bucket + "/" + item.path, { url: item.signedUrl, at: Date.now() });
+    });
+    saveUrls();
+  }
+  return out;
+}
+
+// ---------- The last feed is saved, so the page opens with posters already on screen ----------
+function saveFeed(rows) { store.setJSON("ex-feed", { rows, people: [...people] }); }
+function restoreFeed() {
+  const saved = store.getJSON("ex-feed", null);
+  if (!saved || !Array.isArray(saved.rows)) return false;
+  (saved.people || []).forEach(([id, person]) => { if (person && Date.now() - person.at < PERSON_FRESH) people.set(id, person); });
+  const list = saved.rows.map(row => { const hit = urlCache.get("events/" + row.image_path); return hit ? { ...row, url: hit.url } : null; }).filter(Boolean);
+  if (!list.length) return false;
+  posters = list;
+  draw();
+  return true;
+}
 
 const inputTime = date => new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const live = () => posters.filter(p => new Date(p.ends_at) > Date.now());
@@ -34,7 +73,7 @@ function personOf(post) {
 }
 
 // ---------- The feed ----------
-function postCard(post, who) {
+function postCard(post, who, eager = false) {
   const card = el("article", "post enter");
   card.dataset.id = String(post.id);
   card.addEventListener("animationend", () => card.classList.remove("enter"), { once: true });
@@ -54,7 +93,9 @@ function postCard(post, who) {
   image.onload = () => picture.classList.add("ready");
   image.onerror = () => picture.classList.add("broken");
   image.alt = "Event poster by " + who.name;
-  image.loading = "lazy";
+  image.loading = eager ? "eager" : "lazy";
+  if (eager) image.fetchPriority = "high";
+  image.decoding = "async";
   image.src = post.url;
   picture.append(image, el("span", "post-broken", "Picture not available"));
   picture.onclick = () => openPoster(post);
@@ -102,12 +143,12 @@ function emptyState() {
 
 function draw() {
   const shown = live().sort(byNewest);
-  const nodes = shown.map(post => {
+  const nodes = shown.map((post, index) => {
     const who = personOf(post), key = String(post.id);
     const sig = [post.image_path, who.name, who.photo, post.caption || "", post.ends_at].join("|");
     const old = cards.get(key);
     if (old && old.sig === sig && Date.now() - old.at < CARD_FRESH) { updateTimes(old.node, post); return old.node; }
-    const node = postCard(post, who);
+    const node = postCard(post, who, index < 2);
     cards.set(key, { node, sig, at: Date.now() });
     return node;
   });
@@ -120,6 +161,7 @@ function draw() {
 // Once a minute: drop finished events and refresh the "Ends in" text, without redrawing the pictures.
 function tick() {
   loadRequests();
+  if (!document.hidden && loadedAt && Date.now() - loadedAt > 30 * 60 * 1000) load();
   if (live().length !== cards.size) return draw();
   live().forEach(post => { const entry = cards.get(String(post.id)); if (entry) updateTimes(entry.node, post); });
 }
@@ -138,13 +180,13 @@ async function loadPeople(list) {
   const missing = [...new Set(list.map(p => p.author))]
     .filter(id => id && id !== myUid() && !((people.get(id)?.at || 0) > stale));
   if (!missing.length) return;
-  // Name and bio come from a small database function (see explorer-authors.sql).
-  const info = await db.rpc("explorer_authors", { p_ids: missing });
+  // Names and bios (a small database function, see explorer-authors.sql) and profile pictures are asked for together.
+  const [info, photos] = await Promise.all([
+    db.rpc("explorer_authors", { p_ids: missing }),
+    signed("avatars", missing.map(id => id + ".jpg")).catch(() => new Map())
+  ]);
   if (info.error) console.warn("explorer_authors:", info.error.message);
   const found = new Map((info.data || []).map(row => [row.id, row]));
-  // Profile pictures. If someone has none, the default picture is used.
-  const pics = await db.storage.from("avatars").createSignedUrls(missing.map(id => id + ".jpg"), 3600);
-  const photos = new Map((pics.data || []).filter(item => item.signedUrl).map(item => [item.path, item.signedUrl]));
   missing.forEach(id => {
     const row = found.get(id);
     const fallback = list.find(p => p.author === id)?.author_name;
@@ -152,20 +194,31 @@ async function loadPeople(list) {
   });
 }
 
-async function load() {
+async function loadOnce() {
   try {
     const { data, error } = await db.from("event_posts").select("*").order("ends_at");
     if (error) return showProblem("Could not load events: " + error.message);
-    const signed = data.length ? await db.storage.from("events").createSignedUrls(data.map(p => p.image_path), 3600) : { data: [] };
-    const urls = Object.fromEntries((signed.data || []).map(item => [item.path, item.signedUrl]));
-    posters = data.map(p => ({ ...p, url: urls[p.image_path] || "" })).filter(p => p.url);
-    await loadPeople(posters).catch(error => console.warn("Could not load uploader details:", error));
+    // Poster links and uploader details are fetched at the same time, not one after the other.
+    const [urls] = await Promise.all([
+      data.length ? signed("events", data.map(p => p.image_path)) : new Map(),
+      loadPeople(data).catch(error => console.warn("Could not load uploader details:", error))
+    ]);
+    posters = data.map(p => ({ ...p, url: urls.get(p.image_path) || "" })).filter(p => p.url);
     loadedAt = Date.now();
     draw();
+    saveFeed(data);
   } catch (error) {
     console.error(error);
     showProblem("Could not show events: " + error.message);
   }
+}
+
+// One refresh at a time. A change that arrives during a refresh triggers one more right after it.
+let loading = null, loadAgain = false;
+function load() {
+  if (loading) { loadAgain = true; return loading; }
+  loading = (async () => { do { loadAgain = false; await loadOnce(); } while (loadAgain); })().finally(() => { loading = null; });
+  return loading;
 }
 
 // Delete my own picture files that no longer belong to any poster.
@@ -288,8 +341,8 @@ async function loadRequests() {
   if (error) return console.warn("my_connection_requests:", error.message);
   incoming = data || [];
   if (incoming.length) {
-    const pics = await db.storage.from("avatars").createSignedUrls(incoming.map(r => r.id + ".jpg"), 3600);
-    (pics.data || []).filter(item => item.signedUrl).forEach(item => requestPhotos.set(item.path.replace(/\.jpg$/, ""), item.signedUrl));
+    const photos = await signed("avatars", incoming.map(r => r.id + ".jpg")).catch(() => new Map());
+    photos.forEach((url, path) => requestPhotos.set(path.replace(/\.jpg$/, ""), url));
   }
   paintBadge();
   if ($("requests-dialog").open) paintRequests();
@@ -364,7 +417,7 @@ $("view-download").onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 };
 $("view-report").onclick = async () => {
-  if (!confirm("Report this poster?")) return;
+  if (!await ask({ title: "Report this poster?", text: "Report it if it should not be on Explorer.", ok: "Report", symbol: "flag", danger: true })) return;
   const { error } = await db.rpc("report_event", { post: viewing.id });
   if (error) return toast(error.message);
   posters = posters.filter(p => p !== viewing);
@@ -374,7 +427,7 @@ $("view-report").onclick = async () => {
 };
 $("view-delete").onclick = async () => {
   if (!viewing || viewing.author !== myUid()) return toast("Only the uploader can delete this poster.");
-  if (!confirm("Delete your poster?")) return;
+  if (!await ask({ title: "Delete your poster?", text: "It is removed for everyone. This cannot be undone.", ok: "Delete", symbol: "trash", danger: true })) return;
   // .select() tells us how many rows were really deleted, so we never claim a delete that did not happen.
   const removed = await db.from("event_posts").delete().eq("id", viewing.id).eq("author", myUid()).select("id");
   if (removed.error) return toast(removed.error.message);
@@ -479,7 +532,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 (async () => {
-  showSkeleton();
+  if (!restoreFeed()) showSkeleton();
   loadRequests();
   await load();
   const uid = myUid();

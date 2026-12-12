@@ -1,5 +1,5 @@
 // login.html: switches between the five views and checks every form.
-// Demo only: nobody is really logged in, and no email is sent.
+// Accounts, email codes and passwords are all handled by Supabase.
 const VIEW_TITLES = { login: "Log in", signup: "Create account", verify: "Verify your email", forgot: "Forgot password", reset: "Set a new password" };
 let flow = null; // { purpose: "signup" | "reset", email, data?, verified? }
 
@@ -48,74 +48,118 @@ function flash(message) {
 
 // ---------- Forms ----------
 const value = (form, name) => form.elements[name].value.trim();
-const nameFromEmail = email => email.split("@")[0].split(/[._-]+/).filter(Boolean)
-  .map(w => w[0].toUpperCase() + w.slice(1)).join(" ") || "Demo Student";
+// f00000000@nutech.edu.pk -> F00000000 (the database applies the same rule)
+const idFromEmail = email => /^([a-z]+\d+)@nutech\.edu\.pk$/i.exec(email.trim())?.[1].toUpperCase() || "";
+const fillStudentId = () => { $("su-sid").value = idFromEmail($("su-email").value); };
+$("su-email").addEventListener("input", fillStudentId);
+$("su-email").addEventListener("change", fillStudentId); // browser autofill
 
-$("form-login").addEventListener("submit", async event => {
+// One press at a time.
+async function busy(form, job) {
+  const button = form.querySelector("button.primary");
+  if (button.disabled) return;
+  button.disabled = true;
+  try { await job(); }
+  catch (problem) { toast("Something went wrong: " + problem.message); }
+  finally { button.disabled = false; }
+}
+
+async function enter() {
+  await loadAccount();
+  startSession();
+  location.href = "chat.html";
+}
+
+$("form-login").addEventListener("submit", event => {
   event.preventDefault();
   const form = event.target;
   if (!checkForm(form)) return;
-  const email = value(form, "email").toLowerCase();
-  if ($("remember").checked) store.set("remember", email); else store.remove("remember");
-  useAccount(email);
-  const { error } = await db.auth.signInWithPassword({ email, password: form.elements.password.value });
-  if (error) { $("li-password-error").textContent = error.message; return; }
-  try { await loadAccount(); } catch (problem) { $("li-password-error").textContent = problem.message; return; }
-  startSession();
-  location.href = "chat.html";
+  busy(form, async () => {
+    const email = value(form, "email").toLowerCase();
+    if ($("remember").checked) store.set("remember", email); else store.remove("remember");
+    useAccount(email);
+    const { error } = await db.auth.signInWithPassword({ email, password: form.elements.password.value });
+    if (error?.code === "email_not_confirmed") { // signed up but never typed the code
+      await db.auth.resend({ type: "signup", email });
+      flow = { purpose: "signup", email };
+      return go("verify");
+    }
+    if (error) { $("li-password-error").textContent = error.message; return; }
+    await enter();
+  });
 });
 
 $("form-signup").addEventListener("submit", event => {
   event.preventDefault();
   const form = event.target;
   if (!checkForm(form)) return;
-  const data = {
-    name: value(form, "name"), email: value(form, "email").toLowerCase(),
-    sid: studentIdFrom(value(form, "email")), dept: value(form, "dept"), batch: value(form, "batch")
-  };
-  if (!data.sid) {
-    $("su-email-error").textContent = "Use your student email, like f25610059@nutech.edu.pk.";
+  const email = value(form, "email").toLowerCase(), sid = idFromEmail(email);
+  if (!sid) {
+    $("su-email-error").textContent = "Use your student email, like f00000000@nutech.edu.pk.";
     return;
   }
-  flow = { purpose: "signup", email: data.email, data };
-  go("verify");
+  busy(form, async () => {
+    useAccount(email);
+    const { data, error } = await db.auth.signUp({ email, password: form.elements.password.value,
+      options: { data: { full_name: value(form, "name"), department: value(form, "dept"), batch: value(form, "batch"), student_id: sid } } });
+    if (error) { $("su-email-error").textContent = error.message; return; }
+    if (data.user?.identities?.length === 0) { $("su-email-error").textContent = "This email already has an account. Log in instead."; return; }
+    form.reset();
+    if (data.session) return enter(); // only if "Confirm email" is switched off in Supabase
+    flow = { purpose: "signup", email };
+    go("verify");
+  });
 });
 
 $("form-forgot").addEventListener("submit", event => {
   event.preventDefault();
-  if (!checkForm(event.target)) return;
-  flow = { purpose: "reset", email: value(event.target, "email").toLowerCase(), verified: false };
-  go("verify");
+  const form = event.target;
+  if (!checkForm(form)) return;
+  const email = value(form, "email").toLowerCase();
+  busy(form, async () => {
+    useAccount(email);
+    const { error } = await db.auth.resetPasswordForEmail(email);
+    if (error) { $("fp-email-error").textContent = error.message; return; }
+    flow = { purpose: "reset", email, verified: false };
+    go("verify");
+  });
 });
 
 $("form-verify").addEventListener("submit", event => {
   event.preventDefault();
-  if (otp.code().length < 6) {
-    otp.showError("Enter all 6 digits.");
-    return;
-  }
-  if (flow.purpose === "signup") {
-    createProfile(flow.data); // creates the account and its permanent demo NUChat ID
-    endSession();
-    $("li-email").value = flow.email;
-    flash("Account created for this demo. Log in to continue.");
+  if (otp.code().length < 6) return otp.showError("Enter all 6 digits.");
+  busy(event.target, async () => {
+    const reset = flow.purpose === "reset";
+    const { error } = await db.auth.verifyOtp({ email: flow.email, token: otp.code(), type: reset ? "recovery" : "email" });
+    if (error) return otp.showError("That code is wrong or has expired.");
+    if (reset) { flow.verified = true; return go("reset"); }
     flow = null;
-    go("login");
-  } else {
-    flow.verified = true;
-    go("reset");
-  }
+    await enter();
+  });
 });
+
+otp.onResend = async () => {
+  if (!flow) return;
+  const { error } = flow.purpose === "reset"
+    ? await db.auth.resetPasswordForEmail(flow.email)
+    : await db.auth.resend({ type: "signup", email: flow.email });
+  toast(error ? error.message : "A new code was sent.");
+};
 
 $("form-reset").addEventListener("submit", event => {
   event.preventDefault();
-  if (!checkForm(event.target)) return;
-  // The new password is not saved anywhere. There is no server to save it.
-  $("li-email").value = flow.email;
-  event.target.reset();
-  flash("Password reset (demo only, nothing was changed). Log in to continue.");
-  flow = null;
-  go("login");
+  const form = event.target;
+  if (!checkForm(form)) return;
+  busy(form, async () => {
+    const { error } = await db.auth.updateUser({ password: form.elements.password.value });
+    if (error) { $("rp-password-error").textContent = error.message; return; }
+    await db.auth.signOut(); // every device must log in with the new password
+    $("li-email").value = flow.email;
+    form.reset();
+    flash("Password changed. Log in with your new password.");
+    flow = null;
+    go("login");
+  });
 });
 
 // ---------- Start ----------

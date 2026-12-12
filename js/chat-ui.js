@@ -24,30 +24,102 @@ function statusLine(chat) {
   return viewOf(chat).status;
 }
 
-function renderList() {
-  const term = $("search").value.trim().toLowerCase();
-  const shown = chats.filter(c => c.name.toLowerCase().includes(term));
-  if (!shown.length) {
-    $("items").replaceChildren(el("p", "no-results", term ? "No chats match your search." : "No chats yet."));
-    return;
-  }
-  $("items").replaceChildren(...shown.map(chat => {
-    const last = chat.messages.at(-1);
-    const row = el("button", chat === active ? "row active" : "row");
-    row.type = "button";
-    const body = el("span", "body");
-    const top = el("span", "line");
-    top.append(el("b", "", chat.name), el("small", chat.unread ? "time unread" : "time", last?.time || ""));
-    const bottom = el("span", "line");
-    const who = last ? (last.from ? last.from + ": " : last.mine ? "You: " : "") : "";
-    bottom.append(el("small", "preview", last ? who + last.text : "No messages yet"));
-    if (chat.unread) bottom.append(el("span", "badge", String(chat.unread)));
-    body.append(top, bottom);
-    row.append(avatarFor(chat), body);
-    row.onclick = () => openChat(chat);
-    return row;
-  }));
+let showArchived = false;
+// A deleted chat stays away until a newer message arrives.
+const inList = c => !c.deleted || Date.parse(c.lastAt) > Date.parse(c.clearedAt);
+
+function chatRow(chat) {
+  const last = chat.messages.at(-1);
+  const row = el("button", chat === active ? "row active" : "row");
+  row.type = "button";
+  const body = el("span", "body");
+  const top = el("span", "line");
+  top.append(el("b", "", chat.name), el("small", chat.unread || chat.markedUnread ? "time unread" : "time", last?.time || ""));
+  const bottom = el("span", "line");
+  const who = last ? (last.from ? last.from + ": " : last.mine ? "You: " : "") : "";
+  bottom.append(el("small", "preview", last ? who + last.text : "No messages yet"));
+  const marks = el("span", "marks");
+  if (chat.muted) marks.append(el("small", "mark", "Muted"));
+  if (chat.pinned) marks.append(el("small", "mark", "Pinned"));
+  if (chat.unread || chat.markedUnread) marks.append(el("span", "badge", chat.unread ? String(chat.unread) : ""));
+  bottom.append(marks);
+  body.append(top, bottom);
+  row.append(avatarFor(chat), body);
+  row.onclick = () => openChat(chat);
+  if (!chat.conv) return row; // only real chats have the menu
+
+  const wrap = el("div", "chat-row");
+  const more = el("button", "icon row-more");
+  more.type = "button";
+  more.innerHTML = icon("more");
+  more.setAttribute("aria-label", "Options for " + chat.name);
+  more.setAttribute("aria-haspopup", "menu");
+  more.onclick = event => { event.stopPropagation(); openRowMenu(chat, more); };
+  row.oncontextmenu = event => { event.preventDefault(); openRowMenu(chat, more); };
+  wrap.append(row, more);
+  return wrap;
 }
+
+function renderList() {
+  closeRowMenu();
+  const term = $("search").value.trim().toLowerCase();
+  const all = chats.filter(inList);
+  const archived = all.filter(c => c.archived);
+  if (!archived.length) showArchived = false;
+  // Searching looks through every chat, archived ones too.
+  const list = all.filter(c => term ? c.name.toLowerCase().includes(term) : !!c.archived === showArchived);
+  const nodes = list.map(chatRow);
+  if (!term && archived.length) {
+    const unread = archived.filter(c => c.unread || c.markedUnread).length;
+    const toggle = el("button", "archive-row", showArchived ? "\u2190 Back to chats" : `Archived (${archived.length})${unread ? `, ${unread} unread` : ""}`);
+    toggle.type = "button";
+    toggle.onclick = () => { showArchived = !showArchived; renderList(); };
+    nodes.unshift(toggle);
+  }
+  if (!list.length) nodes.push(el("p", "no-results", term ? "No chats match your search." : "No chats yet."));
+  $("items").replaceChildren(...nodes);
+  if (!isGroups) setUnreadTotal(all.filter(c => !c.archived && (c.unread || c.markedUnread)).length);
+}
+
+// ---------- The three-dot menu of one chat ----------
+let rowMenu = null;
+function closeRowMenu() {
+  rowMenu?.remove();
+  rowMenu = null;
+}
+function openRowMenu(chat, button) {
+  closeRowMenu();
+  closeMenus();
+  const unread = chat.unread || chat.markedUnread;
+  const items = [
+    [unread ? "Mark as read" : "Mark as unread", () => unread ? markRead(chat) : markUnread(chat)],
+    [chat.pinned ? "Unpin chat" : "Pin chat", () => setOption(chat, "pinned", "pinned", !chat.pinned)],
+    [chat.muted ? "Unmute notifications" : "Mute notifications", () => setOption(chat, "muted", "muted", !chat.muted)],
+    [chat.archived ? "Unarchive chat" : "Archive chat", () => setOption(chat, "archived", "archived", !chat.archived)],
+    ["Clear chat", () => clearChat(chat, false)],
+    ["Delete chat", () => clearChat(chat, true), "danger-text"],
+    [`Block ${firstName(chat.name)}`, () => toggleBlock(chat), "danger-text"]
+  ];
+  const menu = el("div", "chat-menu");
+  menu.setAttribute("role", "menu");
+  menu.append(...items.map(([label, run, style]) => {
+    const item = el("button", style || "", label);
+    item.type = "button";
+    item.setAttribute("role", "menuitem");
+    item.onclick = () => { closeRowMenu(); run(); };
+    return item;
+  }));
+  document.body.append(menu);
+  const at = button.getBoundingClientRect();
+  const below = at.bottom + menu.offsetHeight + 8 < innerHeight;
+  menu.style.top = Math.max(8, below ? at.bottom : at.top - menu.offsetHeight) + "px";
+  menu.style.left = Math.max(8, at.right - menu.offsetWidth) + "px";
+  rowMenu = menu;
+  menu.firstChild.focus();
+}
+document.addEventListener("click", event => { if (rowMenu && !rowMenu.contains(event.target)) closeRowMenu(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeRowMenu(); });
+$("items").addEventListener("scroll", closeRowMenu);
 
 function refreshHeader() {
   if (!active) return;

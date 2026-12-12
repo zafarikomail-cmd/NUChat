@@ -36,6 +36,7 @@ anon.sessions = (Array.isArray(anon.sessions) ? anon.sessions : []).filter(s => 
 anon.unseen = false;
 let current = null, section = "active", searchTimer = null, searchingNow = false, searchRun = 0, channel = null;
 let clockTimer = null, searchBegan = 0, lastCheck = 0, checkFailed = false; // for the Searching screen
+let typingTimer = null, typingStop = null, typingSentAt = 0, typingOn = false; // the "typing…" signal
 const placeholder = $("anon-text").placeholder;
 
 function persist() {
@@ -71,11 +72,29 @@ const radar = el("div", "anon-radar");
 radar.setAttribute("aria-hidden", "true");
 const radarCore = el("b");
 radarCore.innerHTML = icon("search");
-radar.append(el("i"), el("i"), el("i"), radarCore);
+// Anonymous "people" circling the radar.
+const orbit = el("div", "anon-orbit");
+for (let n = 0; n < 4; n++) {
+  const seat = el("span"), face = el("em");
+  face.innerHTML = icon("user");
+  seat.append(face);
+  orbit.append(seat);
+}
+radar.append(el("u", "anon-sweep"), el("i"), el("i"), el("i"), orbit, radarCore);
+// A line that changes every few seconds, so there is something to read while waiting.
+const WAIT_LINES = ["Waiting for someone who fits your choices", "While you wait, think of a good first line",
+  "Ice-breaker: what is your go-to canteen order?", "Ice-breaker: which course surprised you most?",
+  "Stay here. A match can appear at any moment", "Ice-breaker: best study spot on campus?"];
+const waitLine = el("p", "anon-wait");
+const dots = el("span", "anon-dots");
+dots.setAttribute("aria-hidden", "true");
+dots.append(el("i"), el("i"), el("i"));
 const pills = el("div", "anon-pills");
 pills.append(searchUI.you, searchUI.want);
 const searchBody = el("div", "anon-search-body");
-searchBody.append(radar, el("b", "anon-search-title", "Looking for someone…"), searchUI.clock, pills, searchUI.problem, searchUI.tip);
+const searchTitle = el("b", "anon-search-title", "Looking for someone");
+searchTitle.append(dots);
+searchBody.append(radar, searchTitle, waitLine, searchUI.clock, pills, searchUI.problem, searchUI.tip);
 $("anon-searching").setAttribute("aria-live", "off"); // the clock changes every second: do not read it out
 $("anon-searching").replaceChildren(searchBody, button("Stop search", () => showStart(), "secondary anon-stop"));
 
@@ -110,6 +129,13 @@ function drawSearching() {
   const ms = searchBegan ? Date.now() - searchBegan : 0, secs = ms / 1000;
   const gender = normGender(anon.gender), wish = normWish(anon.want);
   searchUI.clock.textContent = clockText(ms);
+  const line = WAIT_LINES[Math.floor(secs / 4) % WAIT_LINES.length];
+  if (waitLine.textContent !== line) {
+    waitLine.textContent = line;
+    waitLine.classList.remove("swap");
+    void waitLine.offsetWidth; // restarts the fade
+    waitLine.classList.add("swap");
+  }
   searchUI.you.textContent = `You: ${gender ? (gender === "male" ? "Male" : "Female") : "Not shared"}`;
   searchUI.want.textContent = `Looking for: ${WHO_WORDS[wish] || wish}`;
   searchUI.problem.hidden = !checkFailed;
@@ -239,6 +265,9 @@ async function findSomeone() {
 
 function startAnonSession(sid) {
   endLive();
+  clearTimeout(typingStop); clearTimeout(typingTimer);
+  typingOn = false; typingSentAt = 0;
+  $("anon-text").value = ""; // nothing typed for the last person is carried over
   const session = { key: sid, status: "active", request: "", messages: [], here: false, seen: false, gone: false };
   anon.sessions.unshift(session);
   save();
@@ -255,17 +284,27 @@ async function openChannel(s) {
   const redrawIf = () => { if (current === s) drawRoom(); drawList(); };
   ch.on("broadcast", { event: "msg" }, ({ payload }) => {
       if (!live(s) || s.gone) return;
+      s.typing = false;
+      clearTimeout(typingTimer);
       s.messages.push({ text: String(payload?.text || "").slice(0, 2000), time: time(), mine: false });
       redrawIf();
     })
+    .on("broadcast", { event: "typing" }, ({ payload }) => {
+      if (!live(s) || s.gone) return;
+      const on = !!payload?.on, was = !!s.typing;
+      s.typing = on;
+      clearTimeout(typingTimer);
+      if (on) typingTimer = setTimeout(() => { if (s.typing) { s.typing = false; redrawIf(); } }, 5000); // safety: the stop signal got lost
+      if (on !== was) redrawIf();
+    })
     .on("broadcast", { event: "add" }, () => {
-      if (!live(s) || s.request) return;
+      if (!live(s) || (s.request && s.request !== "rejected")) return; // a new request is fine after a reject
       s.request = "in";
       anon.unseen = true;
       save();
       redrawIf();
     })
-    .on("broadcast", { event: "rejected" }, () => { if (live(s) && s.request === "out") { s.request = "rejected"; redrawIf(); } })
+    .on("broadcast", { event: "rejected" }, () => { if (live(s) && s.request === "out") { s.request = "rejected"; s.rejectedByMe = false; redrawIf(); } })
     .on("broadcast", { event: "connected" }, () => connect(s))
     .on("broadcast", { event: "left" }, () => partnerLeft(s))
     .on("presence", { event: "sync" }, () => {
@@ -286,6 +325,8 @@ function partnerLeft(s) {
   if (!live(s) || s.gone) return;
   s.gone = true;
   s.here = false;
+  s.typing = false;
+  clearTimeout(typingTimer);
   if (current === s) drawRoom();
 }
 
@@ -305,16 +346,20 @@ function openSession(s) {
 function drawRoom() {
   const s = current;
   if (!s) return;
-  const isLive = live(s), talking = isLive && !s.gone;
+  const isLive = live(s), talking = isLive && !s.gone, ready = talking && s.here;
   $("anon-archive").hidden = !(accepted(s) && s.status !== "archived"); // only added contacts can be archived
   $("anon-block").hidden = accepted(s);
-  $("anon-status").textContent = isLive ? (s.gone ? "The other person left" : s.here ? "Anonymous chat" : "Connecting…")
+  const typing = ready && !!s.typing;
+  $("anon-status").textContent = isLive ? (s.gone ? "The other person left" : s.here ? (typing ? "typing…" : "Anonymous chat") : "Connecting…")
     : s.status === "archived" ? "Archived" : "Ended";
-  $("anon-messages").replaceChildren(...s.messages.map(m => {
+  $("anon-status").classList.toggle("is-typing", typing);
+  const bubbles = s.messages.map(m => {
     const bubble = el("div", m.mine ? "bubble mine" : "bubble");
     bubble.append(el("span", "", m.text), el("small", "", m.time));
     return bubble;
-  }));
+  });
+  if (typing) bubbles.push(typingBubble()); // three moving dots, like WhatsApp and Instagram
+  $("anon-messages").replaceChildren(...bubbles);
   $("anon-messages").scrollTop = $("anon-messages").scrollHeight;
 
   const info = [];
@@ -322,7 +367,9 @@ function drawRoom() {
     button("Cancel request", () => withdraw(s)));
   if (s.request === "in") info.push(el("span", "", "This person wants to add you. Accepting shows both identities."),
     button("Accept", () => addContact(s), "primary"), button("Reject", () => reject(s)));
-  if (s.request === "rejected") info.push(el("span", "", "Contact request closed."));
+  if (s.request === "rejected" && isLive) info.push(
+    el("span", "", s.rejectedByMe ? "You declined this request. Changed your mind?" : "They declined your request. You can send it again."),
+    button(s.rejectedByMe ? "Add contact" : "Send again", () => addContact(s), "primary"));
   if (accepted(s)) {
     const chat = chatOf(s);
     info.push(chat ? avatarFor(chat) : anonAvatar(), el("span", "", chat ? `Connected with ${chat.name}.` : "Connected."),
@@ -335,28 +382,66 @@ function drawRoom() {
   }
   $("anon-request").replaceChildren(...info);
 
-  $("anon-composer").hidden = !isLive;
-  $("anon-text").disabled = !talking || !s.here;
-  $("anon-text").placeholder = !isLive ? placeholder : s.gone ? "The other person left" : s.here ? placeholder : "Connecting…";
+  // The message box only shows when you can really talk. Before that, a big box says what is happening.
+  $("anon-composer").hidden = !ready;
+  $("anon-text").disabled = !ready;
+  $("anon-text").placeholder = placeholder;
+  drawState(s, isLive);
   const actions = [];
   if (isLive) {
-    const add = button("Add contact", () => addContact(s));
-    add.disabled = !!s.request;
+    const add = button(s.request === "out" ? "Request sent" : s.request === "in" ? "Request received" : "Add contact", () => addContact(s), "");
+    add.disabled = pending(s); // after a reject you can send again
     actions.push(add,
-      button("Next", () => { if (confirm("End this chat and find someone else? Everything about this chat is removed, unless you added this person.")) { forget(s); save(); findSomeone(); } }),
-      button("End", () => { if (confirm("End this chat? Everything about this chat is removed, unless you added this person.")) { forget(s); save(); showStart(); } }, "secondary danger-text"));
+      button("Next", async () => { if (await ask({ title: "Find someone else?", text: "This chat ends. Everything about it is removed, unless you added this person.", ok: "Next", symbol: "search" })) { forget(s); save(); findSomeone(); } }, ""),
+      button("End", async () => { if (await ask({ title: "End this chat?", text: "Everything about it is removed, unless you added this person.", ok: "End chat", symbol: "logout", danger: true })) { forget(s); save(); showStart(); } }, "danger-text"));
   } else if (s.status === "ended" && accepted(s)) {
-    actions.push(button("Archive", archive));
+    actions.push(button("Archive", archive, ""));
   } else if (s.status === "archived") {
-    actions.push(button("Restore", () => { s.status = s.was || "ended"; section = "active"; save(); drawRoom(); }),
-      button("Delete permanently", () => {
-        if (!confirm("Delete this conversation from your history?")) return;
+    actions.push(button("Restore", () => { s.status = s.was || "ended"; section = "active"; save(); drawRoom(); }, ""),
+      button("Delete permanently", async () => {
+        if (!await ask({ title: "Delete this conversation?", text: "It is removed from your history.", ok: "Delete", symbol: "trash", danger: true })) return;
         anon.sessions = anon.sessions.filter(x => x !== s);
         save();
         showStart();
-      }, "secondary danger-text"));
+      }, "danger-text"));
   }
   $("anon-actions").replaceChildren(...actions);
+  $("anon-more").hidden = !actions.length;
+}
+
+function typingBubble() {
+  const bubble = el("div", "bubble typing"), dots = el("span", "anon-dots");
+  dots.setAttribute("aria-hidden", "true");
+  dots.append(el("i"), el("i"), el("i"));
+  bubble.append(dots);
+  return bubble;
+}
+
+// The box in the bottom bar. While connecting, or after the other person left, it takes the place of the message box.
+function drawState(s, isLive) {
+  const box = $("anon-state");
+  const key = !isLive ? (s.status === "archived" ? "archived" : "ended") : s.gone ? "left" : s.here ? "" : "connecting";
+  if (!key) { box.hidden = true; box.dataset.state = ""; return; }
+  box.hidden = false;
+  if (box.dataset.state === key) return; // already showing it, so the dots keep moving smoothly
+  box.dataset.state = key;
+  box.classList.toggle("left", key === "left");
+  box.classList.toggle("compact", !isLive);
+  if (!isLive) return box.replaceChildren(el("span", "anon-state-sub", key === "archived" ? "This chat is archived" : "This chat has ended"));
+  const iconHolder = el("span", "anon-state-icon"), title = el("b", "anon-state-title"), sub = el("span", "anon-state-sub");
+  iconHolder.setAttribute("aria-hidden", "true");
+  iconHolder.innerHTML = icon("user");
+  if (key === "left") {
+    title.textContent = "The other person left";
+    sub.textContent = "Open the + menu on the left to find someone else.";
+  } else {
+    const dots = el("span", "anon-dots");
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(el("i"), el("i"), el("i"));
+    title.append("Connecting", dots);
+    sub.textContent = "Waiting for the other person to join.";
+  }
+  box.replaceChildren(iconHolder, title, sub);
 }
 
 // ---------- Contact requests (both must agree) ----------
@@ -368,6 +453,7 @@ async function addContact(s) {
     return connect(s, data.conversation);
   }
   s.request = "out";
+  s.rejectedByMe = false;
   if (channel && live(s)) quiet(channel.send({ type: "broadcast", event: "add", payload: {} }));
   save();
   if (current === s) drawRoom();
@@ -396,14 +482,17 @@ async function withdraw(s) {
   if (live(s)) { s.request = ""; save(); drawRoom(); }
   else { anon.sessions = anon.sessions.filter(x => x !== s); if (current === s) current = null; showStart(); }
 }
-async function reject(s) {
-  await quiet(db.rpc("anon_reject", { p_session: s.key }));
+// Reject: the other person is told FIRST (the live channel is fast) and the screen changes at once.
+// The database is updated in the background, so nobody waits for it.
+function reject(s) {
   if (live(s)) {
     if (channel) quiet(channel.send({ type: "broadcast", event: "rejected", payload: {} }));
     s.request = "rejected";
+    s.rejectedByMe = true;
     save();
     drawRoom();
   } else { anon.sessions = anon.sessions.filter(x => x !== s); if (current === s) current = null; showStart(); }
+  quiet(db.rpc("anon_reject", { p_session: s.key }).then(({ error }) => { if (error) toast(error.message); }));
 }
 
 // Requests that are still waiting live in the database. Only the session id is known, never who it is.
@@ -436,7 +525,7 @@ $("anon-report").onclick = () => toast("Reporting is not built yet. Use Block to
 $("anon-block").onclick = async () => {
   const s = current;
   if (!s || accepted(s)) return;
-  if (!confirm("Block this person? You will not be matched with them again.")) return;
+  if (!await ask({ title: "Block this person?", text: "You will not be matched with them again.", ok: "Block", symbol: "ban", danger: true })) return;
   const { error } = await db.rpc("anon_block", { p_session: s.key });
   if (error) return toast(error.message);
   if (channel && live(s)) quiet(channel.send({ type: "broadcast", event: "left", payload: {} }));
@@ -453,9 +542,30 @@ $("anon-composer").onsubmit = event => {
   channel.send({ type: "broadcast", event: "msg", payload: { text } });
   s.messages.push({ text, time: time(), mine: true });
   $("anon-text").value = "";
+  clearTimeout(typingStop); typingOn = false; typingSentAt = 0; // the message itself ends "typing…" on their side
   drawRoom();
   drawList();
 };
+// ---------- "typing…": sent only while you really type, at most once every 2.5 seconds ----------
+function sendTyping(on) {
+  const s = current;
+  if (!s || !live(s) || s.gone || !s.here || !channel) return;
+  if (on) {
+    if (Date.now() - typingSentAt < 2500) return;
+    typingSentAt = Date.now(); typingOn = true;
+  } else {
+    if (!typingOn) return;
+    typingOn = false; typingSentAt = 0;
+  }
+  quiet(channel.send({ type: "broadcast", event: "typing", payload: { on } }));
+}
+$("anon-text").addEventListener("input", () => {
+  clearTimeout(typingStop);
+  if (!$("anon-text").value.trim()) return sendTyping(false);
+  sendTyping(true);
+  typingStop = setTimeout(() => sendTyping(false), 3000); // stopped typing for 3 seconds
+});
+$("anon-text").addEventListener("blur", () => sendTyping(false));
 ["gender", "want"].forEach(key => {
   $("anon-" + key).value = anon[key];
   $("anon-" + key).onchange = event => { anon[key] = event.target.value; save(); syncFind(); };

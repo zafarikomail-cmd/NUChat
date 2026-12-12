@@ -75,3 +75,25 @@
 .found p { font-size: 14px; }
 .found .muted { color: var(--muted); font-size: 13px; }
 .found .actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* Three-dot menu beside each chat */
+.chat-row { display: flex; align-items: center; }
+.chat-row:hover { background: var(--hover); }
+.chat-row .row { flex: 1; min-width: 0; padding-right: 4px; --dot-ring: var(--bg); }
+.chat-row .row .body { border-bottom: 1px solid var(--line); }
+.chat-row:last-child .row .body { border-bottom: 0; }
+.row-more { flex: none; margin-right: 6px; }
+.row-more:hover, .row-more:focus-visible { background: var(--soft); color: var(--text); }
+.marks { display: flex; align-items: center; gap: 6px; flex: none; }
+.mark { font-size: 11px; }
+.badge:empty { width: 12px; min-width: 12px; height: 12px; padding: 0; border-radius: 50%; }
+.chat-menu { position: fixed; z-index: 40; min-width: 210px; display: flex; flex-direction: column; padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.chat-menu button { text-align: left; padding: 9px 12px; border-radius: 6px; }
+.chat-menu button:hover, .chat-menu button:focus-visible { background: var(--soft); }
+.archive-row { display: block; width: 100%; padding: 12px 18px; text-align: left; font-weight: 600; font-size: 14px; border-bottom: 1px solid var(--line); }
+.archive-row:hover { background: var(--hover); }
+
+/* Unread chats: green count, like WhatsApp */
+.chat-row .badge { background: #25d366; color: #fff; }
+.chat-row .line .time.unread { color: #128c4b; font-weight: 600; }
+.chat-row .row:has(.badge) .preview, .chat-row .row:has(.badge) b { font-weight: 700; color: var(--text); }

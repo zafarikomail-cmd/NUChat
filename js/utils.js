@@ -119,3 +119,58 @@ document.addEventListener("click", event => {
   const closer = event.target.closest("[data-close]");
   if (closer) closer.closest("dialog")?.close();
 });
+
+// ---------- NUChat's own question box (used instead of the browser's) ----------
+// Resolves to true for the main button, false for Cancel, Escape or a click outside.
+function ask({ title, text = "", ok = "OK", symbol = "info", danger = false, cancel = "Cancel" }) {
+  return new Promise(done => {
+    const box = el("dialog", danger ? "modal ask danger-ask" : "modal ask");
+    const badge = el("span", "ask-icon");
+    badge.innerHTML = icon(symbol);
+    const actions = el("div", "ask-actions");
+    let answer = false;
+    const button = (label, style, value) => {
+      const b = el("button", style, label);
+      b.type = "button";
+      b.onclick = () => { answer = value; box.close(); };
+      return b;
+    };
+    if (cancel) actions.append(button(cancel, "secondary", false));
+    actions.append(button(ok, danger ? "danger" : "primary", true));
+    box.append(badge, el("h2", "", title), el("p", "", text), actions);
+    box.addEventListener("close", () => { box.remove(); done(answer); });
+    document.body.append(box);
+    box.showModal();
+    actions.firstChild.focus(); // the safe choice first
+  });
+}
+
+// ---------- New message pop-up and unread count ----------
+function messagePopup({ name, text, photo = "", onOpen }) {
+  let stack = $("popups");
+  if (!stack) { stack = el("div"); stack.id = "popups"; stack.setAttribute("aria-live", "polite"); }
+  (document.fullscreenElement || document.querySelector("dialog[open]") || document.body).append(stack);
+  const card = el("div", "popup");
+  const open = el("button", "popup-open"), close = el("button", "icon");
+  open.type = close.type = "button";
+  const words = el("span", "popup-words");
+  words.append(el("b", "", name), el("span", "", text));
+  open.append(avatarEl({ photo, size: "small", label: name }), words);
+  open.onclick = () => { card.remove(); onOpen(); };
+  close.innerHTML = icon("close");
+  close.setAttribute("aria-label", "Close notification");
+  close.onclick = () => card.remove();
+  card.append(open, close);
+  stack.append(card);
+  while (stack.children.length > 3) stack.firstChild.remove();
+  setTimeout(() => card.remove(), 7000);
+}
+const pageTitle = document.title;
+// total: how many chats have unread messages. Shown on the Chats icon and the tab name.
+function setUnreadTotal(total) {
+  document.title = total ? `(${total}) ${pageTitle}` : pageTitle;
+  const link = document.querySelector('#rail a[href="chat.html"]');
+  if (!link) return;
+  link.querySelector(".rail-badge")?.remove();
+  if (total) link.append(el("span", "rail-badge", total > 99 ? "99+" : String(total)));
+}

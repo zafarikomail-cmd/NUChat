@@ -1,5 +1,5 @@
 // The 6-digit code boxes and the "Resend code" countdown (login.html only).
-// Demo only: no code is ever sent, so any 6 digits are accepted.
+// The code itself is checked by Supabase (auth-ui.js). Resend calls otp.onResend.
 const otp = (() => {
   const wrap = $("otp");
   const boxes = [...wrap.querySelectorAll("input")];
@@ -55,7 +55,7 @@ const otp = (() => {
     api.clear();
     api.startTimer();
     api.focus();
-    toast("Demo only: no code was sent.");
+    api.onResend?.();
   });
   return api;
 })();

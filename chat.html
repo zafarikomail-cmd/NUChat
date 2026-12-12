@@ -82,8 +82,12 @@
       </header>
       <div id="anon-messages"></div>
       <div id="anon-request" aria-live="polite"></div>
-      <form id="anon-composer"><input id="anon-text" placeholder="Type a message" autocomplete="off" maxlength="1000" aria-label="Anonymous message"><button class="icon send" data-icon="send" aria-label="Send"></button></form>
-      <div id="anon-actions"></div>
+      <div id="anon-bottom">
+        <button type="button" class="icon" id="anon-more" data-menu="anon-actions" aria-label="Chat options" aria-haspopup="true" title="Chat options"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="menu" id="anon-actions" hidden></div>
+        <form id="anon-composer"><input id="anon-text" placeholder="Type a message" autocomplete="off" maxlength="1000" aria-label="Anonymous message"><button class="icon send" data-icon="send" aria-label="Send"></button></form>
+        <div id="anon-state" role="status" aria-live="polite" hidden></div>
+      </div>
     </section>
   </div>
 </main>

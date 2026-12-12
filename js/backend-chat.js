@@ -12,7 +12,8 @@ const clock = iso => new Date(iso).toLocaleTimeString([], { hour: "2-digit", min
 const asMessage = row => ({ key: row.id, text: row.body, time: clock(row.created_at), at: row.created_at, mine: row.sender_id === myUid });
 const shown = conv => chats.find(c => c.conv === conv);
 const PHOTO_FRESH = 15 * 60 * 1000, PHOTO_VALID = 24 * 60 * 60; // reuse for 15 min; link valid 24 h
-const sig = c => c ? [c.name, c.photo, c.lastAt, c.messages.at(-1)?.key, c.messages.length].join("|") : "";
+const sig = c => c ? [c.name, c.photo, c.lastAt, c.messages.at(-1)?.key, c.messages.length,
+  c.pinned, c.muted, c.archived, c.deleted, c.markedUnread, c.unread].join("|") : "";
 
 // ---------- Local copy of the list ----------
 let cacheTimer = null;
@@ -20,6 +21,7 @@ function writeCache() {
   store.setJSON("chatcache", chats.filter(c => c.conv).map(c => ({
     conv: c.conv, uid: c.uid, id: c.id, name: c.name, dept: c.dept, batch: c.batch,
     photo: c.photo || "", photoAt: c.photoAt || 0, lastAt: c.lastAt || "", unread: c.unread || 0,
+    pinned: c.pinned, muted: c.muted, archived: c.archived, deleted: c.deleted, markedUnread: c.markedUnread, clearedAt: c.clearedAt || "",
     last: [...c.messages].reverse().find(m => !m.sending) || null
   })));
 }
@@ -38,10 +40,14 @@ function leaveChat() {
 
 // Block: the server stops messages both ways and hides both people's details from each other.
 async function toggleBlock(person) {
-  if (!person.uid) return;
-  if (!confirm(`Block ${person.name}? You will not be able to message each other, and neither of you will see the other's details. You can unblock later in Settings > Security.`)) return;
+  if (!person.uid) return ask({ title: "Not blocked", text: "This chat is not fully loaded. Refresh the page and try again.", symbol: "alert", cancel: "" });
+  if (!await ask({ title: `Block ${person.name}?`, text: "You will not be able to message each other, and neither of you will see the other's details. You can unblock later in Settings > Security.", ok: "Block", symbol: "ban", danger: true })) return;
   const { error } = await db.rpc("block_user", { target: person.uid });
-  if (error) return toast("Could not block: " + error.message);
+  if (error) return ask({ title: "Not blocked", text: error.message, symbol: "alert", cancel: "" });
+  // Ask the database whether the block is really there.
+  const saved = await db.rpc("my_blocked");
+  if (saved.error || !saved.data?.some(p => p.id === person.uid))
+    return ask({ title: "Not blocked", text: "The database did not save it. " + (saved.error?.message || ""), symbol: "alert", cancel: "" });
   const index = chats.indexOf(person);
   if (index >= 0) chats.splice(index, 1);
   if (person === active) leaveChat();
@@ -62,7 +68,7 @@ function claim(data) {
   contactIds.add(chat.id);
   return chat;
 }
-const byRecent = (a, b) => (a.lastAt || "") < (b.lastAt || "") ? 1 : (a.lastAt || "") > (b.lastAt || "") ? -1 : 0;
+const byRecent = (a, b) => !!b.pinned - !!a.pinned || (a.lastAt || "") < (b.lastAt || "") ? 1 : (a.lastAt || "") > (b.lastAt || "") ? -1 : 0;
 const redraw = chat => {
   chats.sort(byRecent);
   if (chat === active) renderMessages(chat);
@@ -77,7 +83,8 @@ function loadCache() {
     if (!s || !s.conv || !s.id) continue;
     const fresh = s.photoAt && Date.now() - s.photoAt < (PHOTO_VALID - 3600) * 1000; // old links may have expired
     const chat = claim({ conv: s.conv, uid: s.uid, id: s.id, name: s.name, dept: s.dept, batch: s.batch,
-      photo: fresh ? s.photo : "", photoAt: fresh ? s.photoAt : 0, lastAt: s.lastAt, unread: s.unread || 0 });
+      photo: fresh ? s.photo : "", photoAt: fresh ? s.photoAt : 0, lastAt: s.lastAt, unread: s.unread || 0,
+      pinned: s.pinned, muted: s.muted, archived: s.archived, deleted: s.deleted, markedUnread: s.markedUnread, clearedAt: s.clearedAt });
     if (s.last) chat.messages = [s.last];
   }
   chats.sort(byRecent);
@@ -92,7 +99,7 @@ const ready = (async () => {
   return true;
 })();
 
-let running = null, rerun = false;
+let running = null, rerun = false, synced = false;
 // loadChats()      : refresh, or reuse the refresh that is already running.
 // loadChats(true)  : same, but if one is running, run once more after it (used after New chat).
 function loadChats(again = false) {
@@ -108,13 +115,14 @@ function loadChats(again = false) {
 }
 
 async function syncChats() {
-  const [list, members] = await Promise.all([
-    db.rpc("my_chats"), db.from("members").select("conversation_id,user_id").neq("user_id", myUid)]);
+  const [list, members, options] = await Promise.all([
+    db.rpc("my_chats"), db.from("members").select("conversation_id,user_id,last_read_at"),
+    db.from("chat_prefs").select("*")]);
   if (list.error || members.error) throw list.error || members.error;
 
   const direct = [], seenPeople = new Set(); // one chat per person
   for (const item of list.data.filter(c => !c.is_group)) {
-    const uid = members.data.find(m => m.conversation_id === item.id)?.user_id;
+    const uid = members.data.find(m => m.conversation_id === item.id && m.user_id !== myUid)?.user_id;
     if (!uid || seenPeople.has(uid)) continue;
     seenPeople.add(uid);
     direct.push({ item, uid });
@@ -132,10 +140,19 @@ async function syncChats() {
       .order("id", { ascending: false }).limit(1).then(r => [conv, r.data?.[0]])))
   ]);
   if (people.error) throw people.error;
+  // How many messages I have not read, in each unread chat.
+  const counts = new Map(await Promise.all(direct.filter(d => d.item.unread).map(async d => {
+    const since = members.data.find(m => m.conversation_id === d.item.id && m.user_id === myUid)?.last_read_at;
+    let query = db.from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", d.item.id).neq("sender_id", myUid);
+    if (since) query = query.gt("created_at", since);
+    const { count, error } = await query;
+    return [d.item.id, error ? undefined : count];
+  })));
   const photoOf = {}, lastOf = new Map(lasts);
   (signed.data || []).forEach(s => { if (s.signedUrl) photoOf[s.path.replace(/\.jpg$/, "")] = s.signedUrl; });
 
   // From here to the end of the function there is NO await.
+  const prefs = new Map((options.data || []).map(p => [p.conversation_id, p]));
   let changed = false;
   const reload = [];
   const keep = new Set(); // chats that still exist for me (blocked chats are not sent by the server)
@@ -144,9 +161,16 @@ async function syncChats() {
     if (!person) continue;
     keep.add(item.id);
     const before = sig(shown(item.id) || chats.find(c => c.id === person.nuchat_id));
+    const lastKnown = Date.parse(shown(item.id)?.lastAt) || 0;
     const chat = claim({ conv: item.id, uid, id: person.nuchat_id, name: person.full_name,
       dept: person.department, batch: person.batch, lastAt: item.last_at });
     if (stale.includes(uid) && !signed.error) { chat.photo = photoOf[uid] || ""; chat.photoAt = Date.now(); }
+    if (!options.error) {
+      const p = prefs.get(item.id) || {};
+      Object.assign(chat, { pinned: !!p.pinned, muted: !!p.muted, archived: !!p.archived, deleted: !!p.deleted,
+        markedUnread: !!p.marked_unread, clearedAt: p.cleared_at || "" });
+      dropCleared(chat); // cleared on another device
+    }
     if (needLast.has(item.id)) {
       const row = lastOf.get(item.id);
       if (chat.loaded) { // full history is in memory: add the new message and re-read it when needed
@@ -155,8 +179,17 @@ async function syncChats() {
         if (chat === active) reload.push(chat);
       } else {
         chat.messages = row ? [asMessage(row)]
-          : item.preview ? [{ key: "preview", text: item.preview, time: item.last_at ? clock(item.last_at) : "", mine: false }] : [];
+          : item.preview && !(Date.parse(item.last_at) <= Date.parse(chat.clearedAt))
+            ? [{ key: "preview", text: item.preview, time: item.last_at ? clock(item.last_at) : "", at: item.last_at, mine: false }] : [];
       }
+    }
+    // Read or unread is shared between my devices.
+    const newest = chat.messages.at(-1);
+    if (!seeing(chat)) {
+      const count = counts.get(item.id), newerHere = Date.parse(chat.lastAt) > Date.parse(item.last_at);
+      if (count !== undefined) chat.unread = newerHere ? Math.max(count, chat.unread || 0) : count;
+      else if (!item.unread && !newerHere) chat.unread = 0;
+      if (synced && item.unread && newest && !newest.mine && Date.parse(item.last_at) > lastKnown) announce(chat, newest.key, newest.text);
     }
     if (sig(chat) !== before) changed = true;
   }
@@ -169,7 +202,9 @@ async function syncChats() {
   }
   chats.sort(byRecent);
   if (changed) renderList();
+  synced = true;
   reload.forEach(loadHistory);
+  refreshPresence();
   cacheSoon();
   console.info("NUChat: chat list refreshed from server at", Math.round(performance.now()), "ms after page start");
 }
@@ -195,7 +230,96 @@ function loadHistory(chat) {
   return job;
 }
 const openChatCore = openChat;
-openChat = chat => { openChatCore(chat); cacheSoon(); loadHistory(chat); };
+openChat = chat => {
+  const wasUnread = chat.unread || chat.markedUnread;
+  openChatCore(chat);
+  if (chat.conv && wasUnread) markRead(chat); else if (chat.conv) db.rpc("mark_read", { chat: chat.conv }).then(() => {});
+  cacheSoon();
+  loadHistory(chat);
+};
+
+// ---------- Chat menu actions ----------
+function dropCleared(chat) {
+  if (!chat.clearedAt) return;
+  const from = Date.parse(chat.clearedAt);
+  chat.messages = chat.messages.filter(m => m.sending || Date.parse(m.at) > from);
+}
+function refreshList() {
+  chats.sort(byRecent);
+  renderList();
+  writeCache();
+}
+// column: the name in the database. field: the name used on this page.
+async function setOption(chat, column, field, value) {
+  const before = chat[field];
+  chat[field] = value; // show it at once
+  refreshList();
+  const { error } = await db.rpc("set_chat_option", { chat: chat.conv, option: column, value });
+  if (error) { chat[field] = before; refreshList(); toast("Not saved: " + error.message); }
+}
+async function markRead(chat) {
+  chat.unread = 0;
+  if (chat.markedUnread) await setOption(chat, "marked_unread", "markedUnread", false); else refreshList();
+  await db.rpc("mark_read", { chat: chat.conv });
+}
+const markUnread = chat => setOption(chat, "marked_unread", "markedUnread", true);
+
+async function clearChat(chat, remove) {
+  const sure = await ask(remove
+    ? { title: "Delete this chat?", text: `Your chat with ${chat.name} is removed only for you. They keep their copy.`, ok: "Delete", symbol: "trash", danger: true }
+    : { title: "Clear this chat?", text: `All messages with ${chat.name} are cleared only for you.`, ok: "Clear", symbol: "trash", danger: true });
+  if (!sure) return;
+  const { data, error } = await db.rpc("clear_chat", { chat: chat.conv, remove });
+  if (error) return toast("Could not " + (remove ? "delete: " : "clear: ") + error.message);
+  Object.assign(chat, { clearedAt: data, unread: 0, markedUnread: false, deleted: remove });
+  if (remove) Object.assign(chat, { pinned: false, archived: false });
+  dropCleared(chat);
+  if (chat === active) { if (remove) leaveChat(); else renderMessages(chat); }
+  refreshList();
+  toast(remove ? "Chat deleted." : "Chat cleared.");
+}
+
+// ---------- Online and last seen ----------
+function lastSeenText(iso) {
+  if (!iso) return "";
+  const day = dayLabel(iso);
+  return `${day === "Today" || day === "Yesterday" ? day.toLowerCase() : "on " + day} at ${clock(iso)}`;
+}
+// The server has already applied the other student's privacy settings.
+function applyPresence(info) {
+  const chat = chats.find(c => c.uid === info.user_id);
+  if (!chat) return false;
+  const lastSeen = lastSeenText(info.last_seen);
+  chat.privacy = { ...chat.privacy, online: "everyone", lastSeen: "everyone" };
+  if (chat.online === info.online && chat.lastSeen === lastSeen) return false;
+  chat.online = info.online;
+  chat.lastSeen = lastSeen;
+  return true;
+}
+function showPresence(changed) {
+  if (!changed.length) return;
+  if (!rowMenu) renderList(); // do not pull an open menu away
+  if (active && changed.includes(active.uid)) {
+    refreshHeader();
+    if (typeof fillPanel === "function") fillPanel();
+  }
+}
+async function refreshPresence() {
+  const ids = chats.filter(c => c.uid).map(c => c.uid);
+  if (!ids.length || document.hidden || !navigator.onLine) return;
+  const { data, error } = await db.rpc("get_presence", { p_ids: ids });
+  if (error) return;
+  // Anyone the server no longer reports (for example after a block) is shown as offline.
+  const found = new Map((data || []).map(info => [info.user_id, info]));
+  showPresence(ids.filter(id => applyPresence(found.get(id) || { user_id: id, online: false, last_seen: null })));
+}
+if (!isGroups) {
+  setInterval(refreshPresence, 10000); // catches a closed laptop or lost internet
+  document.addEventListener("visibilitychange", refreshPresence);
+  addEventListener("online", () => loadChats(true));
+  // Without internet we cannot know who is online, so no green dots.
+  addEventListener("offline", () => showPresence(chats.filter(c => c.online).map(c => { c.online = false; c.lastSeen = ""; return c.uid; })));
+}
 
 // ---------- Sending ----------
 async function addMessage(chat, text) {
@@ -207,6 +331,7 @@ async function addMessage(chat, text) {
   const refused = error && error.code === "42501"; // the server refused (for example, a block)
   if (error) toast(refused ? "Message not sent." : "Not sent: " + error.message);
   chat.messages = chat.messages.filter(m => m !== draft && !(data && m.key === data.id));
+  if (data) { chat.markedUnread = false; db.rpc("mark_read", { chat: chat.conv }).then(() => {}); }
   if (data) { chat.messages.push(asMessage(data)); chat.lastAt = data.created_at; }
   redraw(chat);
   if (refused) loadChats(true); // find out if this chat is gone
@@ -231,6 +356,8 @@ $("finder-form").onsubmit = async event => {
     open.disabled = true; // a double click must not start the chat twice
     const started = await db.rpc("start_chat_by_id", { search_id: id });
     if (started.error) { open.disabled = false; return finderMessage(started.error.message); }
+    // If I had deleted or archived this chat, bring it back.
+    await db.rpc("set_chat_option", { chat: started.data, option: "deleted", value: false });
     await loadChats(true);
     $("finder").close();
     if (shown(started.data)) openChat(shown(started.data));
@@ -257,12 +384,25 @@ function beep() {
   });
   setTimeout(() => ctx.close(), 600);
 }
-function notifyMessage(chat) {
+// "Seeing" a chat means it is really on screen, not just the last one opened.
+const seeing = chat => chat === active && !document.hidden && document.body.classList.contains("open")
+  && !document.body.classList.contains("anon-mode");
+function goToChat(chat) {
+  if (document.body.classList.contains("anon-mode")) $("tab-messages").click();
+  openChat(chat);
+}
+const announced = new Set(); // so one message never pops up twice
+function announce(chat, key, text) {
+  if (announced.has(key)) return;
+  announced.add(key);
   const { notify } = getSettings();
-  if (!notify.messages) return;
-  toast(`New message from ${chat.name}`);
+  if (!notify.messages || chat.muted) return;
+  messagePopup({ name: chat.name, text, photo: chat.photo, onOpen: () => goToChat(chat) });
   if (notify.sound) beep();
 }
+document.addEventListener("visibilitychange", () => { if (active && seeing(active) && active.unread) markRead(active); });
+// A second way to find new messages, in case the live connection drops.
+if (!isGroups) setInterval(() => loadChats(), 8000);
 
 // ---------- Start: draw the saved list first, then go online ----------
 if (!isGroups) {
@@ -271,7 +411,10 @@ if (!isGroups) {
 }
 ready.then(async ok => {
   if (!ok) return;
-  loadChats();
+  loadChats().then(() => {
+    const wanted = shown(new URLSearchParams(location.search).get("chat"));
+    if (wanted) { history.replaceState(null, "", location.pathname); goToChat(wanted); }
+  });
   db.rpc("my_connection_requests").then(({ data }) => {
     if (data && data.length) toast(`You have ${data.length} connection request${data.length > 1 ? "s" : ""}. Open Explorer, then Requests.`);
   });
@@ -284,9 +427,14 @@ ready.then(async ok => {
       const message = asMessage(payload);
       if (chat.loaded) chat.messages.push(message); else chat.messages = [message];
       chat.lastAt = payload.created_at || new Date().toISOString();
-      if (chat !== active && !message.mine) chat.unread = (chat.unread || 0) + 1;
-      if (!message.mine && (chat !== active || document.hidden)) notifyMessage(chat);
+      if (!message.mine && !seeing(chat)) {
+        chat.unread = (chat.unread || 0) + 1;
+        announce(chat, message.key, message.text);
+      }
       redraw(chat);
+      if (!message.mine && seeing(chat))
+        db.rpc("mark_read", { chat: chat.conv }).then(() => {});
     })
+    .on("broadcast", { event: "presence" }, ({ payload }) => showPresence(applyPresence(payload) ? [payload.user_id] : []))
     .subscribe(status => { if (status === "SUBSCRIBED") loadChats(); });
 });

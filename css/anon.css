@@ -11,11 +11,9 @@
 #anon-main{height:100%}
 .anon-note{padding:10px 12px;border-radius:8px;background:var(--soft);font-size:13px;line-height:1.4}
 #anon-room{height:100%;display:flex;flex-direction:column;position:relative}
-#anon-room header,#anon-composer,#anon-actions,#anon-request{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--soft)}
+#anon-room header,#anon-bottom,#anon-request{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--soft)}
 #anon-request{flex-wrap:wrap;font-size:13px}
 #anon-request:empty{display:none}
-#anon-actions{justify-content:center;flex-wrap:wrap}
-#anon-actions button:disabled{opacity:.5}
 #anon-messages{flex:1;min-height:0;overflow-y:auto;padding:16px 6%;display:flex;flex-direction:column;gap:4px;background:var(--wall)}
 #anon-composer input{flex:1;min-width:0}
 #anon-menu{top:54px;bottom:auto;left:auto;right:12px;flex-direction:column}
@@ -71,8 +69,8 @@
 
 .anon-radar{position:relative;display:grid;place-items:center;width:200px;height:200px;margin:0 auto 14px}
 .anon-radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--green);opacity:0;animation:anon-ping 2.8s cubic-bezier(.2,.6,.3,1) infinite}
-.anon-radar i:nth-child(2){animation-delay:.9s}
-.anon-radar i:nth-child(3){animation-delay:1.8s}
+.anon-radar i:nth-child(3){animation-delay:.9s}
+.anon-radar i:nth-child(4){animation-delay:1.8s}
 .anon-radar b{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;color:#fff;background:linear-gradient(135deg,var(--green),var(--sky,#3aa0e0));box-shadow:0 8px 24px rgba(30,63,149,.35);animation:anon-breathe 2.8s ease-in-out infinite}
 .anon-radar svg{width:34px;height:34px}
 .anon-nobody-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--soft);color:var(--muted)}
@@ -81,9 +79,72 @@
 @keyframes anon-ping{0%{transform:scale(.35);opacity:.55}100%{transform:scale(1);opacity:0}}
 @keyframes anon-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @keyframes anon-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Sweeping beam, circling "people", changing lines */
+.anon-sweep{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 260deg,rgba(58,160,224,.45) 359deg,transparent 360deg);animation:anon-spin 2.4s linear infinite}
+.anon-orbit{position:absolute;inset:0;animation:anon-spin 9s linear infinite}
+.anon-orbit span{position:absolute;display:block;width:34px;height:34px}
+.anon-orbit span:nth-child(1){top:-6px;left:83px}
+.anon-orbit span:nth-child(2){top:70px;right:-6px}
+.anon-orbit span:nth-child(3){bottom:4px;left:52px}
+.anon-orbit span:nth-child(4){top:42px;left:4px}
+.anon-orbit em{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--bg);border:2px solid var(--line);color:var(--green);box-shadow:0 4px 12px rgba(22,48,107,.18);animation:anon-spin 9s linear infinite reverse}
+.anon-orbit span:nth-child(even) em{color:var(--accent,#8c1d40)}
+.anon-radar .anon-orbit svg{width:18px;height:18px}
+.anon-wait{min-height:2.8em;max-width:300px;font-size:14px;line-height:1.4}
+.anon-wait.swap{animation:anon-in .4s ease both}
+.anon-dots{display:inline-flex;gap:4px;margin-left:5px}
+.anon-dots i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:anon-bounce 1.2s ease-in-out infinite}
+.anon-dots i:nth-child(2){animation-delay:.15s}
+.anon-dots i:nth-child(3){animation-delay:.3s}
+@keyframes anon-spin{to{transform:rotate(360deg)}}
+@keyframes anon-bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+
+/* The searching screen keeps moving even when the computer has animations switched off
+   (global.css stops all other motion then). "Stop search" ends it. */
 @media (prefers-reduced-motion:reduce){
-  .anon-radar i{opacity:.25}
-  .anon-radar i:nth-child(1){transform:scale(.6)}
-  .anon-radar i:nth-child(2){transform:scale(.8)}
+  .anon-radar i{animation:anon-ping 2.8s cubic-bezier(.2,.6,.3,1) infinite!important}
+  .anon-radar i:nth-child(3){animation-delay:.9s!important}
+  .anon-radar i:nth-child(4){animation-delay:1.8s!important}
+  .anon-radar b{animation:anon-breathe 2.8s ease-in-out infinite!important}
+  .anon-radar .anon-sweep{animation:anon-spin 2.4s linear infinite!important}
+  .anon-radar .anon-orbit{animation:anon-spin 9s linear infinite!important}
+  .anon-radar .anon-orbit em{animation:anon-spin 9s linear infinite reverse!important}
+  .anon-search-title .anon-dots i{animation:anon-bounce 1.2s ease-in-out infinite!important}
+  .anon-search-title .anon-dots i:nth-child(2){animation-delay:.15s!important}
+  .anon-search-title .anon-dots i:nth-child(3){animation-delay:.3s!important}
 }
 @media (max-width:360px){.anon-radar{width:160px;height:160px}.anon-card{font-size:12px}}
+
+/* ================= Anonymous chat: bottom bar, options menu, typing, connecting ================= */
+#anon-bottom{position:relative;align-items:flex-end;flex:none}
+#anon-more{flex:none}
+#anon-more[hidden],#anon-composer[hidden],#anon-state[hidden],#anon-actions[hidden]{display:none!important}
+#anon-composer{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+
+/* The options menu: one item per row, opens above the + button on the left */
+#anon-actions{position:absolute;left:12px;right:auto;top:auto;bottom:calc(100% + 6px);display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:210px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:5}
+#anon-actions button{display:block;width:100%;padding:11px 14px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-size:15px}
+#anon-actions button:hover:not(:disabled){background:var(--soft)}
+#anon-actions button.danger-text{color:var(--danger)}
+#anon-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Big box that replaces the message box while connecting, or when the other person left */
+#anon-state{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:120px;padding:18px 14px;border-radius:14px;background:var(--bg);color:var(--muted);text-align:center;animation:anon-in .3s ease both}
+#anon-state.compact{min-height:44px;padding:10px 14px}
+.anon-state-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--green)}
+.anon-state-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#anon-state.left .anon-state-icon{color:var(--muted)}
+.anon-state-title{display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--text)}
+.anon-state-sub{font-size:13px;line-height:1.4;max-width:300px}
+
+/* "typing" bubble with three moving dots (like WhatsApp and Instagram) */
+#anon-messages .bubble.typing{align-self:flex-start;padding:12px 14px;color:var(--muted)}
+#anon-messages .bubble.typing .anon-dots{margin:0}
+#anon-status.is-typing{color:var(--green);font-weight:600}
+
+/* Keep the dots moving even if the computer has animations switched off */
+@media (prefers-reduced-motion:reduce){
+  #anon-state .anon-dots i,.bubble.typing .anon-dots i{animation:anon-bounce 1.2s ease-in-out infinite!important}
+  #anon-state .anon-dots i:nth-child(2),.bubble.typing .anon-dots i:nth-child(2){animation-delay:.15s!important}
+  #anon-state .anon-dots i:nth-child(3),.bubble.typing .anon-dots i:nth-child(3){animation-delay:.3s!important}
+}
