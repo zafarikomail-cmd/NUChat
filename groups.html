@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groups | NUChat</title>
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/groups.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+</head>
+<body class="app" data-page="groups">
+<nav id="rail" aria-label="Main"></nav>
+<aside class="list">
+  <header><h1>Groups</h1><button class="icon" id="new" data-icon="plus" aria-label="New group" title="New group"></button></header>
+  <div class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search groups" aria-label="Search groups"></div>
+  <div id="items"></div>
+  <p class="demo list-foot">Demo data. Nothing is sent to anyone.</p>
+</aside>
+<main class="chat">
+  <div id="empty">
+    <img src="assets/images/nuchat-logo.png" alt="NUChat" width="120">
+    <h2>NUChat</h2>
+    <p>Select a group to read its messages.</p>
+  </div>
+  <section id="room" hidden>
+    <header>
+      <button class="icon" id="back" data-icon="back" aria-label="Back to groups"></button>
+      <button id="who"></button>
+      <button class="icon" data-icon="video" data-demo="Video calls are not part of V1" aria-label="Video call"></button>
+      <button class="icon" data-icon="phone" data-demo="Voice calls are not part of V1" aria-label="Voice call"></button>
+      <button class="icon" data-icon="more" data-menu="options" aria-label="More options" aria-haspopup="true"></button>
+      <div class="menu" id="options" hidden><button id="info">View details</button><button id="clear">Clear messages</button></div>
+    </header>
+    <div id="messages"></div>
+    <div class="menu" id="emojis" hidden></div>
+    <div class="menu" id="attach" hidden><button data-pick="image/*">Photo</button><button data-pick="">Document</button></div>
+    <form id="composer">
+      <button type="button" class="icon" data-icon="smile" data-menu="emojis" aria-label="Emoji"></button>
+      <button type="button" class="icon" data-icon="clip" data-menu="attach" aria-label="Attach"></button>
+      <input id="text" placeholder="Type a message" autocomplete="off" aria-label="Type a message">
+      <button class="icon send" data-icon="send" aria-label="Send"></button>
+      <input type="file" id="file" hidden>
+    </form>
+    <div id="blockbar" hidden><span></span><button type="button" class="link" id="unblock">Unblock</button></div>
+  </section>
+</main>
+<aside id="info-panel" aria-label="Contact info"></aside>
+<dialog id="details" class="drawer" aria-labelledby="details-title"></dialog>
+<script src="js/demo-data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/messages-ui.js"></script>
+<script src="js/groups-ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/chat-ui.js"></script>
+<script src="js/info-panel.js"></script>
+</body>
+</html>

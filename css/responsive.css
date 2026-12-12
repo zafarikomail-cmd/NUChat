@@ -1,0 +1,18 @@
+@media (min-width: 721px) { #back { display: none; } }
+@media (max-width: 720px) {
+  /* The icon bar moves to the bottom. Opening a chat (or a settings section) fills the screen. */
+  .app, .app.two { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 56px; }
+  .app #rail { grid-row: 2; flex-direction: row; justify-content: space-around; padding: 4px; border-right: 0; border-top: 1px solid var(--line); }
+  #rail img, #rail span { display: none; }
+  .app .chat, .app .detail { display: none; }
+  .app.open .chat { display: block; grid-row: 1 / 3; }
+  .app.open .detail { display: flex; grid-row: 1 / 3; }
+  .app.open .list, .app.open #rail { display: none; }
+  .app.two .page { grid-row: 1; }
+  #messages { padding: 12px; }
+  .bubble { max-width: 85%; }
+  #composer { padding: 8px 4px; gap: 0; }
+  dialog.modal { width: calc(100vw - 16px); }
+  dialog.drawer { width: 100vw; }
+  .toast { bottom: 72px; }
+}

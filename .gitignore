@@ -1,0 +1,6 @@
+pass.txt
+.env
+.env.*
+node_modules/
+*.zip
+Thumbs.db

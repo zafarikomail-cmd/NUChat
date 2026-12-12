@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorer | NUChat</title>
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/explorer.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+</head>
+<body class="app two" data-page="explorer">
+<nav id="rail" aria-label="Main"></nav>
+<main class="page">
+  <div class="page-inner">
+    <header class="ex-head">
+      <div>
+        <h1>Explorer</h1>
+        <p class="sub">Posters for upcoming events. Each one disappears when its event ends.</p>
+      </div>
+      <button type="button" class="primary" id="add-poster">Add poster</button>
+    </header>
+    <p id="ex-status" class="sub" role="status"></p>
+    <div id="posters" class="posters"></div>
+  </div>
+</main>
+
+<dialog class="modal" id="add-dialog">
+  <form id="add-form" class="ex-form">
+    <h2>Add a poster</h2>
+    <p class="sub">Add a picture and an optional caption. The picture is shrunk to about 250 KB before upload.</p>
+    <input type="file" id="poster-file" accept=".jpg,.jpeg,.png,.webp" required aria-label="Poster picture">
+    <img id="poster-preview" alt="Preview of your poster" hidden>
+    <p id="poster-size" class="sub"></p>
+    <label>Caption (optional)
+      <textarea id="poster-caption" maxlength="200" rows="2" placeholder="What is the event?"></textarea>
+    </label>
+    <label>When does the event end?
+      <input type="datetime-local" id="ends-at" required>
+    </label>
+    <p id="add-error" class="error" role="alert"></p>
+    <div class="ex-actions">
+      <button type="button" class="link" id="add-cancel">Cancel</button>
+      <button class="primary" id="add-post" disabled>Post</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="view-dialog">
+  <img id="view-image" alt="Event poster">
+  <p id="view-name" class="who"></p>
+  <p id="view-caption"></p>
+  <p id="view-ends" class="sub"></p>
+  <div class="ex-actions">
+    <button type="button" class="link" id="view-close">Close</button>
+    <button type="button" class="secondary" id="view-download">Download</button>
+    <button type="button" class="secondary" id="view-full">Full screen</button>
+    <button type="button" class="secondary" id="view-report">Report</button>
+    <button type="button" class="secondary danger-text" id="view-delete" hidden>Delete</button>
+  </div>
+</dialog>
+
+<script src="js/demo-data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/image-tools.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/explorer-ui.js"></script>
+</body>
+</html>

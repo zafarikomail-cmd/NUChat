@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile | NUChat</title>
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/profile.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+</head>
+<body class="app two" data-page="profile">
+<nav id="rail" aria-label="Main"></nav>
+<main class="page">
+  <div class="page-inner">
+
+    <header class="block profile-head">
+      <button type="button" class="photo-btn" id="photo-open" aria-label="Change profile picture">
+        <span id="head-avatar"></span>
+        <span class="cam" data-icon="camera"></span>
+      </button>
+      <div class="head-text">
+        <h1 id="p-name"></h1>
+        <p class="sub" id="p-sub"></p>
+        <p class="bio" id="p-bio"></p>
+        <div class="head-actions">
+          <button type="button" class="primary" id="edit"><span data-icon="edit"></span>Edit profile</button>
+          <button type="button" class="secondary" id="photo-btn"><span data-icon="camera"></span>Change picture</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="col">
+        <section class="block" aria-labelledby="h-about">
+          <h2 class="block-title" id="h-about">About you</h2>
+          <div class="info-row" id="row-bio"></div>
+          <div class="info-row" id="row-birthdate"></div>
+          <div class="info-row" id="row-photo"></div>
+        </section>
+
+        <section class="block" aria-labelledby="h-uni">
+          <h2 class="block-title" id="h-uni">University</h2>
+          <div class="info-row" id="row-dept"></div>
+          <div class="info-row" id="row-batch"></div>
+          <div class="info-row" id="row-sid"></div>
+          <div class="info-row" id="row-email"></div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="block" aria-labelledby="h-id">
+          <h2 class="block-title" id="h-id">Your NUChat ID</h2>
+          <div class="id-box">
+            <output class="id-number" id="nuid" aria-label="Your NUChat ID"></output>
+            <button type="button" class="secondary" id="copy"><span data-icon="copy"></span><span id="copy-label">Copy ID</span></button>
+          </div>
+          <p class="block-intro">Classmates find you only with this ID. It was made at random, and stays the same unless you ask for a new one. Share it only with people you want to hear from.</p>
+        </section>
+
+        <section class="block" id="preview" aria-labelledby="h-preview">
+          <h2 class="block-title" id="h-preview">How others see you</h2>
+          <p class="block-intro">This preview follows your privacy settings.</p>
+          <fieldset class="segmented" id="viewer">
+            <legend class="sr-only">Preview as</legend>
+            <label><input type="radio" name="viewer" value="stranger" checked><span>Not my contact</span></label>
+            <label><input type="radio" name="viewer" value="contact"><span>My contact</span></label>
+          </fieldset>
+          <div class="preview-card" id="preview-card" aria-live="polite"></div>
+          <p class="preview-hidden" id="preview-hidden"></p>
+          <p class="preview-foot"><a href="settings.html#privacy">Change privacy settings</a></p>
+          <p class="demo preview-note">Demo only. In the real app the server must enforce these rules, not this page.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Edit profile -->
+<dialog id="edit-dialog" class="modal" aria-labelledby="edit-title">
+  <div class="dialog-head"><h2 id="edit-title">Edit profile</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <form id="edit-form" novalidate class="dialog-form">
+    <div class="dialog-body">
+      <div class="field">
+        <label for="e-name">Full name</label>
+        <input id="e-name" name="name" type="text" autocomplete="name" data-rule="name" aria-describedby="e-name-error">
+        <p class="error" id="e-name-error" role="alert"></p>
+      </div>
+      <div class="field-row">
+        <div class="field">
+        </div>
+        <div class="field">
+          <label for="e-batch">Batch</label>
+          <input id="e-batch" name="batch" type="text" autocomplete="off" data-rule="batch" aria-describedby="e-batch-error">
+          <p class="error" id="e-batch-error" role="alert"></p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="e-dept">Department</label>
+        <input id="e-dept" name="dept" type="text" list="departments" autocomplete="off" data-rule="dept" aria-describedby="e-dept-error">
+        <datalist id="departments"></datalist>
+        <p class="error" id="e-dept-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="e-email">NUTECH email</label>
+        <input id="e-email" name="email" type="email" readonly aria-describedby="e-email-hint">
+        <p class="hint" id="e-email-hint">Your email cannot be changed here.</p>
+      </div>
+      <div class="field">
+        <div class="between">
+          <label for="e-bio">Bio <small>(optional)</small></label>
+          <small id="bio-count" aria-live="polite"></small>
+        </div>
+        <textarea id="e-bio" name="bio" rows="3" maxlength="150" data-rule="bio" placeholder="Write a short line about yourself, or leave it empty." aria-describedby="e-bio-error"></textarea>
+        <p class="error" id="e-bio-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="e-birth">Birthdate <small>(optional)</small></label>
+        <div class="field-inline">
+          <input id="e-birth" name="birthdate" type="date" min="1930-01-01" data-rule="birthdate" aria-describedby="e-birth-error">
+          <button type="button" class="secondary" id="birth-clear">Remove</button>
+        </div>
+        <p class="error" id="e-birth-error" role="alert"></p>
+      </div>
+      <p class="hint">Bio and birthdate can stay empty. Who can see them is set in Settings, under Privacy.</p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="secondary" data-close>Cancel</button>
+      <button class="primary">Save changes</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Profile picture -->
+<dialog id="photo-dialog" class="modal" aria-labelledby="photo-title">
+  <div class="dialog-head"><h2 id="photo-title">Profile picture</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <div class="dialog-body photo-body">
+    <div id="photo-preview"></div>
+    <p id="photo-info" class="photo-info" role="status"></p>
+    <p class="error photo-error" id="photo-error" role="alert"></p>
+    <p class="hint">JPG, PNG or WEBP, up to 5 MB. You choose the crop, then it is shrunk in your browser to about 200 KB. Nothing is uploaded.</p>
+  </div>
+  <div class="dialog-foot">
+    <button type="button" class="link danger-text" id="photo-remove">Remove picture</button>
+    <button type="button" class="secondary" id="photo-choose">Choose picture</button>
+    <input type="file" id="picture" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+    <button type="button" class="primary" id="photo-apply" disabled>Apply</button>
+  </div>
+</dialog>
+
+<script src="js/demo-data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/image-tools.js"></script>
+<script src="js/cropper.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/profile-ui.js"></script>
+</body>
+</html>

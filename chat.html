@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chats | NUChat</title>
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/anon.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+</head>
+<body class="app" data-page="chats">
+<nav id="rail" aria-label="Main"></nav>
+<aside class="list">
+  <header><h1>Chats</h1><button class="icon" id="new" data-icon="newchat" aria-label="New chat" title="New chat"></button></header>
+  <div class="anon-tabs" role="tablist"><button type="button" id="tab-messages" role="tab" aria-selected="true">Messages</button><button type="button" id="tab-anon" role="tab" aria-selected="false">Anon<span id="anon-dot" hidden></span></button></div>
+  <div id="anon-list">
+    <button type="button" class="primary" id="anon-new">Find someone</button>
+    <div class="anon-tabs"><button type="button" data-section="active">Active</button><button type="button" data-section="requests">Requests</button><button type="button" data-section="archived">Archived</button></div>
+    <div id="anon-items"></div>
+    <p class="demo list-foot-anon">Demo: saved in this browser only.</p>
+  </div>
+  <div class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search chats" aria-label="Search chats"></div>
+  <div id="items"></div>
+  <p class="demo list-foot">Demo data. Nothing is sent to anyone.</p>
+</aside>
+<main class="chat">
+  <div id="empty">
+    <img src="assets/images/nuchat-logo.png" alt="NUChat" width="120">
+    <h2>NUChat</h2>
+    <p>Select a chat, or start a new one with a student's NUChat ID.</p>
+  </div>
+  <section id="room" hidden>
+    <header>
+      <button class="icon" id="back" data-icon="back" aria-label="Back to chats"></button>
+      <button id="who"></button>
+      <button class="icon" data-icon="video" data-demo="Video calls are not part of V1" aria-label="Video call"></button>
+      <button class="icon" data-icon="phone" data-demo="Voice calls are not part of V1" aria-label="Voice call"></button>
+      <button class="icon" data-icon="more" data-menu="options" aria-label="More options" aria-haspopup="true"></button>
+      <div class="menu" id="options" hidden><button id="info">View details</button><button id="block">Block</button><button id="clear">Clear messages</button></div>
+    </header>
+    <div id="messages"></div>
+    <div class="menu" id="emojis" hidden></div>
+    <div class="menu" id="attach" hidden><button data-pick="image/*">Photo</button><button data-pick="">Document</button></div>
+    <form id="composer">
+      <button type="button" class="icon" data-icon="smile" data-menu="emojis" aria-label="Emoji"></button>
+      <button type="button" class="icon" data-icon="clip" data-menu="attach" aria-label="Attach"></button>
+      <input id="text" placeholder="Type a message" autocomplete="off" aria-label="Type a message">
+      <button class="icon send" data-icon="send" aria-label="Send"></button>
+      <input type="file" id="file" hidden>
+    </form>
+    <div id="blockbar" hidden><span></span><button type="button" class="link" id="unblock">Unblock</button></div>
+  </section>
+  <div id="anon-main">
+    <div id="anon-start">
+      <button type="button" class="link" id="anon-start-back">Back</button>
+      <h2>Anonymous chat</h2>
+      <div id="anon-form">
+        <label>I am (optional)<select id="anon-gender"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option></select></label>
+        <label>Match with<select id="anon-want"><option value="">Choose…</option><option value="anyone">Anyone</option><option value="male">Male students</option><option value="female">Female students</option></select></label>
+        <p class="demo">Both people’s preferences must fit. Names and profiles stay hidden unless a contact request is accepted. Don’t share personal details; anonymity is not absolute.</p>
+        <button type="button" class="primary" id="anon-find">Find Someone</button>
+      </div>
+      <p id="anon-searching" role="status" hidden>Searching…</p>
+    </div>
+    <section id="anon-room" hidden>
+      <header>
+        <button type="button" class="icon" id="anon-back" data-icon="back" aria-label="Back"></button>
+        <img class="avatar" src="assets/images/default-avatar.png" alt="" width="40" height="40">
+        <span class="grow"><b>Anonymous</b><br><small id="anon-status"></small></span>
+        <button type="button" class="icon" data-icon="more" data-menu="anon-menu" aria-label="Safety options"></button>
+        <div class="menu" id="anon-menu" hidden><button type="button" id="anon-report">Report user</button><button type="button" id="anon-block">Block user</button><button type="button" id="anon-archive">Archive</button><button type="button" id="anon-incoming">Demo: they send a request</button></div>
+      </header>
+      <div id="anon-messages"></div>
+      <div id="anon-request" aria-live="polite"></div>
+      <form id="anon-composer"><input id="anon-text" placeholder="Type a message" autocomplete="off" maxlength="1000" aria-label="Anonymous message"><button class="icon send" data-icon="send" aria-label="Send"></button></form>
+      <div id="anon-actions"></div>
+    </section>
+  </div>
+</main>
+<aside id="info-panel" aria-label="Contact info"></aside>
+<dialog id="details" class="drawer" aria-labelledby="details-title"></dialog>
+<dialog id="finder" class="modal" aria-labelledby="finder-title">
+  <div class="dialog-head"><h2 id="finder-title">New chat</h2><button class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <div class="dialog-body">
+    <form id="finder-form" class="field" novalidate>
+      <label for="finder-id">NUChat ID</label>
+      <div class="field-inline">
+        <input id="finder-id" inputmode="numeric" autocomplete="off" placeholder="10-digit NUChat ID" aria-describedby="finder-hint finder-error">
+        <button class="primary">Find</button>
+      </div>
+      <p class="hint" id="finder-hint">Students are found only by their exact NUChat ID. Names, emails and student IDs do not work.</p>
+      <p class="error" id="finder-error" role="alert"></p>
+    </form>
+    <div id="finder-result" aria-live="polite"></div>
+    <p class="demo">Enter the exact ID from the other student’s profile.</p>
+  </div>
+</dialog>
+<script src="js/demo-data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/messages-ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/chat-ui.js"></script>
+<script src="js/backend-chat.js"></script>
+<script src="js/info-panel.js"></script>
+<script src="js/anon-data.js"></script>
+<script src="js/anon-ui.js"></script>
+</body>
+</html>

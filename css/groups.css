@@ -1,0 +1,2 @@
+/* Groups use a round icon instead of a profile picture. */
+[data-page=groups] .avatar.group { background: #6b7b84; }

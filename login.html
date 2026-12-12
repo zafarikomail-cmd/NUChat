@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in | NUChat</title>
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+</head>
+<body class="auth">
+<main class="auth-card">
+  <img class="auth-logo" src="assets/images/nuchat-logo.png" alt="NUChat" width="130">
+  <div id="flash" class="notice success" role="status" hidden></div>
+
+  <!-- Log in -->
+  <section class="view" data-view="login" aria-labelledby="title-login">
+    <h1 id="title-login">Log in</h1>
+    <p class="lead">Use your NUTECH email to continue.</p>
+    <form id="form-login" novalidate>
+      <div class="field">
+        <label for="li-email">NUTECH email</label>
+        <input id="li-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="name@nutech.edu.pk" data-rule="email" aria-describedby="li-email-error">
+        <p class="error" id="li-email-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="li-password">Password</label>
+        <div class="input-wrap">
+          <input id="li-password" name="password" type="password" autocomplete="current-password" data-rule="loginPassword" aria-describedby="li-password-error">
+          <button type="button" class="reveal" data-reveal="li-password" aria-label="Show password" aria-pressed="false"></button>
+        </div>
+        <p class="error" id="li-password-error" role="alert"></p>
+      </div>
+      <div class="between">
+        <label class="check"><input type="checkbox" id="remember"> Remember me</label>
+        <a href="#forgot">Forgot password?</a>
+      </div>
+      <button class="primary wide">Log in</button>
+    </form>
+    <p class="switch-line">New to NUChat? <a href="#signup">Create an account</a></p>
+  </section>
+
+  <!-- Create account -->
+  <section class="view" data-view="signup" aria-labelledby="title-signup" hidden>
+    <h1 id="title-signup">Create account</h1>
+    <p class="lead">For NUTECH University students.</p>
+    <form id="form-signup" novalidate>
+      <div class="field">
+        <label for="su-name">Full name</label>
+        <input id="su-name" name="name" type="text" autocomplete="name" data-rule="name" aria-describedby="su-name-error">
+        <p class="error" id="su-name-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="su-email">NUTECH email</label>
+        <input id="su-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@nutech.edu.pk" data-rule="email" aria-describedby="su-email-error">
+        <p class="error" id="su-email-error" role="alert"></p>
+      </div>
+      <div class="field-row">
+        <div class="field">
+        </div>
+        <div class="field">
+          <label for="su-batch">Batch</label>
+          <input id="su-batch" name="batch" type="text" autocomplete="off" placeholder="e.g. 2024" data-rule="batch" aria-describedby="su-batch-error">
+          <p class="error" id="su-batch-error" role="alert"></p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="su-dept">Department</label>
+        <input id="su-dept" name="dept" type="text" list="departments" autocomplete="off" placeholder="Pick one or type yours" data-rule="dept" aria-describedby="su-dept-error">
+        <datalist id="departments"></datalist>
+        <p class="error" id="su-dept-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="su-password">Password</label>
+        <div class="input-wrap">
+          <input id="su-password" name="password" type="password" autocomplete="new-password" data-rule="newPassword" aria-describedby="su-password-hint su-password-error">
+          <button type="button" class="reveal" data-reveal="su-password" aria-label="Show password" aria-pressed="false"></button>
+        </div>
+        <p class="hint" id="su-password-hint">At least 8 characters.</p>
+        <p class="error" id="su-password-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="su-confirm">Confirm password</label>
+        <div class="input-wrap">
+          <input id="su-confirm" name="confirm" type="password" autocomplete="new-password" data-rule="confirm" data-match="su-password" aria-describedby="su-confirm-error">
+          <button type="button" class="reveal" data-reveal="su-confirm" aria-label="Show password" aria-pressed="false"></button>
+        </div>
+        <p class="error" id="su-confirm-error" role="alert"></p>
+      </div>
+      <button class="primary wide">Create account</button>
+    </form>
+    <p class="switch-line">Already have an account? <a href="#login">Back to login</a></p>
+  </section>
+
+  <!-- 6-digit code: used after sign-up and when resetting a password -->
+  <section class="view" data-view="verify" aria-labelledby="title-verify" hidden>
+    <h1 id="title-verify">Verify your email</h1>
+    <p class="lead" id="verify-lead"></p>
+    <form id="form-verify" novalidate>
+      <div class="field">
+        <span class="label" id="otp-label">6-digit code</span>
+        <div class="otp" id="otp" role="group" aria-labelledby="otp-label">
+          <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 5">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+        </div>
+        <p class="error" id="otp-error" role="alert"></p>
+      </div>
+      <p class="notice">Demo: no email is sent. Type any 6 digits to continue.</p>
+      <button class="primary wide">Continue</button>
+    </form>
+    <p class="switch-line"><button type="button" class="link" id="resend" disabled></button></p>
+    <p class="switch-line"><a href="#login">Back to login</a></p>
+  </section>
+
+  <!-- Forgot password: step 1, email -->
+  <section class="view" data-view="forgot" aria-labelledby="title-forgot" hidden>
+    <h1 id="title-forgot">Forgot password</h1>
+    <p class="lead">Enter your NUTECH email to reset your password.</p>
+    <form id="form-forgot" novalidate>
+      <div class="field">
+        <label for="fp-email">NUTECH email</label>
+        <input id="fp-email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="name@nutech.edu.pk" data-rule="email" aria-describedby="fp-email-error">
+        <p class="error" id="fp-email-error" role="alert"></p>
+      </div>
+      <button class="primary wide">Continue</button>
+    </form>
+    <p class="switch-line"><a href="#login">Back to login</a></p>
+  </section>
+
+  <!-- Reset password: step 3, new password (step 2 is the code view above) -->
+  <section class="view" data-view="reset" aria-labelledby="title-reset" hidden>
+    <h1 id="title-reset">Set a new password</h1>
+    <p class="lead">Choose a password you have not used before.</p>
+    <form id="form-reset" novalidate>
+      <div class="field">
+        <label for="rp-password">New password</label>
+        <div class="input-wrap">
+          <input id="rp-password" name="password" type="password" autocomplete="new-password" data-rule="newPassword" aria-describedby="rp-password-hint rp-password-error">
+          <button type="button" class="reveal" data-reveal="rp-password" aria-label="Show password" aria-pressed="false"></button>
+        </div>
+        <p class="hint" id="rp-password-hint">At least 8 characters.</p>
+        <p class="error" id="rp-password-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="rp-confirm">Confirm new password</label>
+        <div class="input-wrap">
+          <input id="rp-confirm" name="confirm" type="password" autocomplete="new-password" data-rule="confirm" data-match="rp-password" aria-describedby="rp-confirm-error">
+          <button type="button" class="reveal" data-reveal="rp-confirm" aria-label="Show password" aria-pressed="false"></button>
+        </div>
+        <p class="error" id="rp-confirm-error" role="alert"></p>
+      </div>
+      <button class="primary wide">Reset password</button>
+    </form>
+    <p class="switch-line"><a href="#login">Back to login</a></p>
+  </section>
+
+  <p class="demo">Frontend demo. No account is checked and no email is sent.</p>
+</main>
+<script src="js/demo-data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/otp-ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/auth-ui.js"></script>
+</body>
+</html>

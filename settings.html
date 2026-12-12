@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings | NUChat</title>
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+</head>
+<body class="app" data-page="settings">
+<nav id="rail" aria-label="Main"></nav>
+
+<aside class="list">
+  <header><h1>Settings</h1></header>
+  <a class="me-card" href="profile.html">
+    <span id="me-avatar"></span>
+    <span class="grow"><b id="me-name"></b><small>View and edit your profile</small></span>
+    <span class="chev" data-icon="chevron"></span>
+  </a>
+  <nav id="menu" aria-label="Settings sections">
+    <a class="row" href="#account" data-section="account"><span class="ic" data-icon="user"></span><span class="body"><b>Account</b><small>Email, password and NUChat ID</small></span></a>
+    <a class="row" href="#privacy" data-section="privacy"><span class="ic" data-icon="lock"></span><span class="body"><b>Privacy</b><small>Who can see your information</small></span></a>
+    <a class="row" href="#notifications" data-section="notifications"><span class="ic" data-icon="bell"></span><span class="body"><b>Notifications</b><small>Messages, groups and sound</small></span></a>
+    <a class="row" href="#appearance" data-section="appearance"><span class="ic" data-icon="sun"></span><span class="body"><b>Appearance</b><small>Light or dark</small></span></a>
+    <a class="row" href="#security" data-section="security"><span class="ic" data-icon="shield"></span><span class="body"><b>Security</b><small>Password, blocked students</small></span></a>
+    <a class="row" href="#actions" data-section="actions"><span class="ic" data-icon="logout"></span><span class="body"><b>Account actions</b><small>Log out or delete account</small></span></a>
+  </nav>
+</aside>
+
+<main class="detail">
+  <header class="detail-head">
+    <button type="button" class="icon" id="back" data-icon="back" aria-label="Back to settings"></button>
+    <h2 id="detail-title"></h2>
+  </header>
+  <div class="detail-body" id="detail-body">
+
+    <!-- Account -->
+    <section data-section="account" hidden>
+      <div class="block">
+        <h3 class="block-title">Account information</h3>
+        <div class="info-row"><span data-icon="user"></span><div class="txt"><span class="k">Full name</span><span class="v" id="a-name"></span></div></div>
+        <div class="info-row"><span data-icon="idcard"></span><div class="txt"><span class="k">Student ID</span><span class="v" id="a-sid"></span></div></div>
+        <div class="info-row"><span data-icon="book"></span><div class="txt"><span class="k">Department</span><span class="v" id="a-dept"></span></div></div>
+        <div class="info-row"><span data-icon="groups"></span><div class="txt"><span class="k">Batch</span><span class="v" id="a-batch"></span></div></div>
+        <div class="set-row"><span class="txt"><small>Bio, birthdate and picture are edited on your profile.</small></span><a class="secondary" href="profile.html">Edit profile</a></div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Email address</h3>
+        <div class="info-row"><span data-icon="mail"></span><div class="txt"><span class="k">NUTECH email</span><span class="v" id="a-email"></span></div><span class="chip"><span data-icon="lock"></span>Cannot be changed here</span></div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Password</h3>
+        <div class="set-row"><span class="txt"><b>Change password</b><small>Use at least 8 characters.</small></span><button type="button" class="secondary" data-open="pw-dialog">Change password</button></div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">NUChat ID</h3>
+        <div class="id-box">
+          <output class="id-number" id="a-id" aria-label="Your NUChat ID"></output>
+          <button type="button" class="secondary" id="a-copy"><span data-icon="copy"></span><span id="a-copy-label">Copy ID</span></button>
+        </div>
+        <p class="block-intro">Random, permanent and cannot be changed. Classmates find you only with this ID.</p>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Account details</h3>
+        <div class="info-row"><span data-icon="calendar"></span><div class="txt"><span class="k">Account created</span><span class="v" id="a-created"></span></div></div>
+        <div class="info-row"><span data-icon="info"></span><div class="txt"><span class="k">Where your data is kept</span><span class="v">Only in this browser. This is a frontend demo with no server.</span></div></div>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section data-section="privacy" hidden>
+      <p class="notice">Choose who can see each part of your profile. In this demo the choices only change what these screens show. When a server is added, the server must enforce them.</p>
+      <div class="block">
+        <h3 class="block-title">Who can see my information</h3>
+        <div id="privacy-list"></div>
+        <p class="block-intro foot">My contacts means students you have chatted with.</p>
+      </div>
+      <p class="after-block"><a href="profile.html#preview">See how others view your profile</a></p>
+    </section>
+
+    <!-- Notifications -->
+    <section data-section="notifications" hidden>
+      <p class="notice">Your choices are saved. In this demo "Try it" shows a sample alert so you can see them work. Real alerts need the backend later.</p>
+      <div class="block">
+        <h3 class="block-title">Alerts</h3>
+        <div class="set-row"><label class="txt" for="n-messages"><b>Message notifications</b><small>Alert me when a student sends me a message.</small></label><button type="button" class="link" data-try="messages">Try it</button><span class="switch"><input id="n-messages" type="checkbox" role="switch" data-notify="messages"><span class="track"></span></span></div>
+        <div class="set-row"><label class="txt" for="n-groups"><b>Group notifications</b><small>Alert me about new messages in my groups.</small></label><button type="button" class="link" data-try="groups">Try it</button><span class="switch"><input id="n-groups" type="checkbox" role="switch" data-notify="groups"><span class="track"></span></span></div>
+        <div class="set-row"><label class="txt" for="n-sound"><b>Sound</b><small>Play a short sound with alerts.</small></label><button type="button" class="link" data-try="sound">Try it</button><span class="switch"><input id="n-sound" type="checkbox" role="switch" data-notify="sound"><span class="track"></span></span></div>
+      </div>
+    </section>
+
+    <!-- Appearance -->
+    <section data-section="appearance" hidden>
+      <div class="block">
+        <h3 class="block-title">Theme</h3>
+        <fieldset class="theme-choice">
+          <legend class="sr-only">Theme</legend>
+          <label><input type="radio" name="theme" value="light"><span class="theme-card"><span class="swatch light"><i></i><i class="mine"></i></span><span class="theme-name"><span data-icon="sun"></span>Light</span></span></label>
+          <label><input type="radio" name="theme" value="dark"><span class="theme-card"><span class="swatch dark"><i></i><i class="mine"></i></span><span class="theme-name"><span data-icon="moon"></span>Dark</span></span></label>
+        </fieldset>
+      </div>
+    </section>
+
+    <!-- Security -->
+    <section data-section="security" hidden>
+      <div class="block">
+        <h3 class="block-title">Password</h3>
+        <div class="set-row"><span class="txt"><b>Change password</b><small>Choose a new password for your account.</small></span><button type="button" class="secondary" data-open="pw-dialog">Change password</button></div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Blocked students</h3>
+        <div id="blocked-list"></div>
+      </div>
+      <div class="block">
+        <h3 class="block-title">Account security</h3>
+        <div class="info-row"><span data-icon="mail"></span><div class="txt"><span class="k">Who can join</span><span class="v">Only people with an @nutech.edu.pk email.</span></div></div>
+        <div class="info-row"><span data-icon="key"></span><div class="txt"><span class="k">Email check</span><span class="v">A 6-digit code confirms your email when you sign up and when you reset your password.</span></div></div>
+        <div class="info-row"><span data-icon="hash"></span><div class="txt"><span class="k">Finding you</span><span class="v">Students find you only by your random NUChat ID, never by name, email or student ID.</span></div></div>
+        <div class="info-row"><span data-icon="alert"></span><div class="txt"><span class="k">Demo status</span><span class="v">These protections belong to the real app. This frontend demo has no server, so none of them are active yet.</span></div></div>
+      </div>
+    </section>
+
+    <!-- Account actions -->
+    <section data-section="actions" hidden>
+      <div class="block">
+        <h3 class="block-title">Log out</h3>
+        <div class="set-row"><span class="txt"><b>Log out of NUChat</b><small>You can log in again with the same email.</small></span><button type="button" class="secondary" data-open="logout-dialog"><span data-icon="logout"></span>Log out</button></div>
+      </div>
+      <div class="block">
+        <h3 class="block-title danger-text">Delete account</h3>
+        <div class="set-row"><span class="txt"><b>Delete my account</b><small>In this demo it clears your profile, picture and settings from this browser.</small></span><button type="button" class="danger" data-open="delete-dialog"><span data-icon="trash"></span>Delete account</button></div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Change password (reached from Account and Security) -->
+<dialog id="pw-dialog" class="modal" aria-labelledby="pw-title">
+  <div class="dialog-head"><h2 id="pw-title">Change password</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <form id="pw-form" novalidate class="dialog-form">
+    <div class="dialog-body">
+      <p class="notice">Demo: your password is not stored anywhere, so nothing is really changed.</p>
+      <div class="field">
+        <label for="pw-current">Current password</label>
+        <div class="input-wrap"><input id="pw-current" name="current" type="password" autocomplete="current-password" data-rule="currentPassword" aria-describedby="pw-current-error"><button type="button" class="reveal" data-reveal="pw-current" aria-label="Show password" aria-pressed="false"></button></div>
+        <p class="error" id="pw-current-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="pw-new">New password</label>
+        <div class="input-wrap"><input id="pw-new" name="next" type="password" autocomplete="new-password" data-rule="changedPassword" data-differs="pw-current" aria-describedby="pw-new-hint pw-new-error"><button type="button" class="reveal" data-reveal="pw-new" aria-label="Show password" aria-pressed="false"></button></div>
+        <p class="hint" id="pw-new-hint">At least 8 characters.</p>
+        <p class="error" id="pw-new-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="pw-confirm">Confirm new password</label>
+        <div class="input-wrap"><input id="pw-confirm" name="confirm" type="password" autocomplete="new-password" data-rule="confirm" data-match="pw-new" aria-describedby="pw-confirm-error"><button type="button" class="reveal" data-reveal="pw-confirm" aria-label="Show password" aria-pressed="false"></button></div>
+        <p class="error" id="pw-confirm-error" role="alert"></p>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="secondary" data-close>Cancel</button>
+      <button class="primary">Change password</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="logout-dialog" class="modal" aria-labelledby="logout-title">
+  <div class="dialog-head"><h2 id="logout-title">Log out?</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <div class="dialog-body"><p>You will go back to the login page. Your demo profile stays in this browser.</p></div>
+  <div class="dialog-foot"><button type="button" class="secondary" data-close>Cancel</button><button type="button" class="primary" id="logout-confirm">Log out</button></div>
+</dialog>
+
+<dialog id="delete-dialog" class="modal" aria-labelledby="delete-title">
+  <div class="dialog-head"><h2 id="delete-title">Delete account?</h2><button type="button" class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <form id="delete-form" novalidate class="dialog-form">
+    <div class="dialog-body">
+      <p>This clears your demo profile, picture, privacy choices and blocked list from this browser. It cannot be undone.</p>
+      <p class="notice">Demo: nothing is deleted from a server because there is no server. In the real app this would delete your account.</p>
+      <div class="field">
+        <label for="delete-word">Type DELETE to confirm</label>
+        <input id="delete-word" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </div>
+    </div>
+    <div class="dialog-foot"><button type="button" class="secondary" data-close>Cancel</button><button class="danger" id="delete-confirm" disabled>Delete account</button></div>
+  </form>
+</dialog>
+
+<script src="js/demo-data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/forms.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/settings-ui.js"></script>
+</body>
+</html>

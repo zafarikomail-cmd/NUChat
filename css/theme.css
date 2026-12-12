@@ -1,0 +1,75 @@
+/* NUTECH theme: dark blue frame, maroon and sky-blue accents, soft rounded panels.
+   Colours are approximations of NUTECH's maroon / gray / sky blue / dark blue. Edit the variables to adjust. */
+:root {
+  --green: #1e3f95; --accent: #8c1d40; --sky: #3aa0e0; --frame: #16306b; --canvas: #e6ecf8;
+  --bg: #fff; --soft: #f1f4fb; --hover: #f4f6fc; --text: #17203a; --muted: #6a7590; --line: #e5e9f4; --field: #c5cde0;
+  --mine: #8c1d40; --wall: #f1f4fb; --online: #2bb673; --tick: #8fd3ff; --press: rgba(255, 255, 255, .14);
+  --pastel1: #fdf3e1; --pastel2: #fde8ef; --pastel3: #e5eefc; --shadow: 0 6px 24px rgba(22, 48, 107, .18);
+}
+:root.dark {
+  --green: #6ea2ff; --accent: #c2446b; --frame: #0b1733; --canvas: #070d1c; --bg: #111c38; --soft: #0f1a33; --hover: #16234a;
+  --text: #e8ecf7; --muted: #97a3c2; --line: #1f2d52; --field: #33436d; --mine: #a3274d; --wall: #0e1930;
+  --pastel1: #2a2540; --pastel2: #3a2234; --pastel3: #16294f;
+}
+html { background: var(--canvas); }
+button, a, .row, .poster { transition: background-color .15s, color .15s, box-shadow .15s; }
+
+/* The blue frame with floating panels */
+.app { height: calc(100dvh - 28px); margin: 14px; padding: 12px; gap: 12px; background: var(--frame); border-radius: 30px; box-shadow: 0 18px 50px rgba(22, 48, 107, .28); }
+.app > :is(.list, .chat, .page, .detail, #info-panel) { background: var(--bg); border: 0; border-radius: 22px; overflow: hidden; }
+.chat, .page { background: var(--wall); }
+#rail { background: transparent; border: 0; color: #fff; }
+#rail img { background: #fff; border-radius: 12px; padding: 3px; width: 44px; }
+#rail a:not(.avatar) { color: rgba(255, 255, 255, .7); }
+#rail a:not(.avatar):hover { background: var(--press); color: #fff; }
+#rail a.active:not(.avatar) { background: #fff; color: var(--frame); }
+#rail .avatar { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 2px; }
+
+/* List */
+.list > header h1 { font-size: 24px; font-weight: 700; }
+.search input { border-radius: 22px; padding-top: 10px; padding-bottom: 10px; }
+.row.active { background: var(--hover); box-shadow: inset 4px 0 0 var(--accent); }
+.badge { background: var(--accent); }
+.line .time.unread { color: var(--accent); }
+.online::after, .dot { background: var(--online); }
+
+/* Conversation */
+#room > header { background: var(--bg); }
+#messages { background: var(--wall); padding: 18px 6%; gap: 6px; }
+.bubble { border-radius: 18px 18px 18px 4px; box-shadow: 0 2px 8px rgba(22, 48, 107, .08); padding: 8px 12px; }
+.bubble.mine { border-radius: 18px 18px 4px 18px; color: #fff; }
+.bubble::before { display: none; }
+.bubble.mine .meta { color: rgba(255, 255, 255, .8); }
+.bubble.mine .sender { color: #fff; }
+.day-chip { background: var(--bg); box-shadow: none; }
+#composer { background: var(--wall); padding: 10px 14px 14px; gap: 8px; }
+#composer input:not([type=file]) { background: var(--bg); border-radius: 26px; padding: 13px 18px; box-shadow: 0 2px 10px rgba(22, 48, 107, .1); }
+#composer .send { background: var(--green); color: #fff; border-radius: 50%; }
+#composer .send:hover { background: var(--frame); }
+.primary { background: var(--green); border-radius: 22px; }
+.menu, .found { border-radius: 14px; }
+
+/* Contact info panel (wide screens) */
+#info-panel { display: none; }
+.app.info-on { grid-template-columns: 64px minmax(260px, 340px) 1fr 320px; }
+.app.info-on #info-panel { display: block; overflow-y: auto; padding: 16px; }
+#info-panel .who-card { padding: 8px 0 16px; }
+#info-panel .block { border: 0; border-radius: 16px; background: var(--pastel1); margin-bottom: 10px; overflow: hidden; }
+#info-panel .block:nth-of-type(2) { background: var(--pastel2); }
+#info-panel .block:nth-of-type(3) { background: var(--pastel3); }
+#info-panel .block-title { display: flex; justify-content: space-between; cursor: pointer; font-weight: 600; user-select: none; }
+#info-panel .block-title::after { content: "⌃"; transition: rotate .2s; }
+#info-panel .block.collapsed > :not(.block-title) { display: none; }
+#info-panel .block.collapsed .block-title::after { rotate: 180deg; }
+
+/* Login */
+body.auth { background: var(--frame); }
+.auth-card { border: 0; border-radius: 26px; box-shadow: var(--shadow); }
+
+@media (max-width: 720px) {
+  html { background: var(--frame); }
+  .app { height: 100dvh; margin: 0; padding: 0; gap: 0; border-radius: 0; box-shadow: none; }
+  .app > :is(.list, .chat, .page, .detail) { border-radius: 0; }
+  .app #rail { background: var(--frame); border: 0; }
+  #rail a.active:not(.avatar) { background: rgba(255, 255, 255, .2); color: #fff; }
+}
