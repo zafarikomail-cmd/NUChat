@@ -1,0 +1,11 @@
+# NUChat
+> A web chat and campus updates app for students of the National University of Technology (NUTECH). Student project, not an official NUTECH website.
+
+## Facts
+- Sign-up uses a NUTECH student email and a 6-digit code.
+- Students start chats using a NUChat ID.
+- Explorer shows event posters that disappear when the event ends.
+- Anonymous matching: two students become contacts only if both agree.
+
+## Pages
+- [Home](https://YOUR-DOMAIN/): features, how to join and common questions

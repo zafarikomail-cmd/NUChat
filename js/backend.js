@@ -1,6 +1,7 @@
 // Connects accounts, NUChat ID and pictures to Supabase.
 const makeClient = email => window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
-  { auth: { storageKey: "nuchat-auth:" + email } });
+  { auth: { storageKey: "nuchat-auth:" + email,
+    storage: localStorage.getItem(keepKey(email)) ? localStorage : sessionStorage } });
 let db = makeClient(tabAccount);
 
 // Called at login: this tab now belongs to this email.

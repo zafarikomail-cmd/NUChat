@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /chat.html
+Disallow: /groups.html
+Disallow: /explorer.html
+Disallow: /profile.html
+Disallow: /settings.html
+
+Sitemap: https://YOUR-DOMAIN/sitemap.xml

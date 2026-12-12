@@ -2,14 +2,328 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="0; url=login.html">
-<title>NUChat</title>
-<script>
-window.location.replace("login.html");
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NUChat | NUTECH Chat for Students of NUTECH University</title>
+<meta name="description" content="NUChat is a chat and campus updates web app for students of the National University of Technology (NUTECH). Message classmates and see event posters.">
+<link rel="canonical" href="https://YOUR-DOMAIN/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NUChat">
+<meta property="og:title" content="NUChat | NUTECH Chat for Students of NUTECH University">
+<meta property="og:description" content="NUChat is a chat and campus updates web app for students of the National University of Technology (NUTECH). Message classmates and see event posters.">
+<meta property="og:url" content="https://YOUR-DOMAIN/">
+<meta property="og:image" content="https://YOUR-DOMAIN/assets/images/nuchat-logo.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "name": "NUChat",
+   "alternateName": [
+    "NUTECH Chat",
+    "NU Chat"
+   ],
+   "url": "https://YOUR-DOMAIN/"
+  },
+  {
+   "@type": "WebApplication",
+   "name": "NUChat",
+   "url": "https://YOUR-DOMAIN/",
+   "description": "NUChat is a chat and campus updates web app for students of the National University of Technology (NUTECH). Message classmates and see event posters.",
+   "applicationCategory": "SocialNetworkingApplication",
+   "operatingSystem": "Web",
+   "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "student"
+   }
+  }
+ ]
+}
 </script>
+<link rel="icon" href="assets/images/nuchat-logo.png">
+<link rel="stylesheet" href="css/global.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/state.js"></script>
+<style>
+  html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { font-size: 17px; line-height: 1.6; }
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  .top { position: sticky; top: 0; z-index: 5; background: var(--frame); color: #fff; padding-top: env(safe-area-inset-top, 0px); border-bottom: 1px solid rgba(255,255,255,.12); }
+  .bar { display: flex; align-items: center; gap: 28px; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 20px; text-decoration: none; margin-right: auto; }
+  .brand img { width: 46px; background: #fff; border-radius: 12px; padding: 3px; }
+  .nav { color: #d5defa; text-decoration: none; font-size: 15px; }
+  .nav:hover { color: #fff; text-decoration: underline; }
+  .btn { display: inline-block; padding: 12px 26px; border-radius: 28px; font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .bar .btn { padding: 8px 22px; }
+  .solid { background: #fff; color: #16306b; }
+  .outline { border: 1px solid rgba(255,255,255,.55); color: #fff; }
+  .btn:hover { filter: brightness(.93); }
+  .dark-bg :focus-visible, .top :focus-visible { outline-color: #fff; }
+
+  .dark-bg { background: var(--frame); color: #fff; text-align: center; }
+  .hero { padding-top: 72px; }
+  h1 { font-size: clamp(38px, 6.4vw, 68px); line-height: 1.06; font-weight: 700; letter-spacing: -.025em; }
+  .lead { max-width: 54ch; margin: 22px auto 30px; color: #d5defa; font-size: 19px; }
+  .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+
+  .window { display: grid; grid-template-columns: 300px 1fr; max-width: 940px; height: 420px; margin: 56px auto 0; background: var(--bg); color: var(--text); text-align: left; border-radius: 20px 20px 0 0; border: 8px solid rgba(255,255,255,.16); border-bottom: 0; overflow: hidden; font-size: 15px; }
+  .list { border-right: 1px solid var(--line); }
+  .list b { display: block; }
+  .list > b { padding: 18px; font-size: 20px; }
+  .row { display: flex; gap: 12px; padding: 12px 18px; }
+  .row.on { background: var(--soft); box-shadow: inset 4px 0 0 var(--accent); }
+  .row i { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--pastel3); display: grid; place-items: center; font-style: normal; font-weight: 600; }
+  .row small { display: block; }
+  .talk { display: flex; flex-direction: column; background: var(--wall); }
+  .talk > b { background: var(--bg); padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .msgs { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 20px; }
+  .msg { align-self: flex-start; max-width: 75%; padding: 9px 14px; border-radius: 16px 16px 16px 4px; background: var(--bg); }
+  .msg.me { align-self: flex-end; background: var(--mine); color: #fff; border-radius: 16px 16px 4px 16px; }
+
+  .sec { padding: 88px 0; }
+  .alt { background: var(--soft); }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.18; font-weight: 700; letter-spacing: -.015em; margin-bottom: 36px; }
+  h3 { font-size: 20px; margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; }
+  .grid > div { border-top: 1px solid var(--field); padding: 24px 0 32px; }
+  .grid p, .steps p, details p { color: var(--muted); max-width: 48ch; }
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; counter-reset: s; }
+  .steps li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 16px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+  .faq { max-width: 760px; }
+  details { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin-top: 10px; }
+  footer { padding: 32px 0 calc(32px + env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+
+  @media (max-width: 760px) {
+    .nav { display: none; }
+    .brand { margin-right: auto; }
+    .hero { padding-top: 44px; }
+    .window { grid-template-columns: 1fr; height: 360px; margin-top: 40px; }
+    .list { display: none; }
+    .grid, .steps { grid-template-columns: 1fr; }
+    .sec { padding: 56px 0; }
+  }
+
+  .uni { width: 46px; height: 46px; border-radius: 50%; background: #fff; }
+  .brand { gap: 10px; }
+  .hero { background: radial-gradient(ellipse at 50% 0, #2a4a9c, var(--frame) 65%); }
+  .trust { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 24px; color: #d5defa; font-size: 15px; }
+  .trust img { width: 56px; height: 56px; border-radius: 50%; background: #fff; }
+  .app-frame { display: grid; grid-template-columns: 56px 270px 1fr; gap: 10px; padding: 10px; max-width: 1000px; margin: 56px auto 0; height: 450px; background: #16306b; border: 1px solid rgba(255,255,255,.2); border-radius: 28px; box-shadow: 0 30px 70px rgba(0,0,0,.4); text-align: left; font-size: 14px; color: var(--text); }
+  .rail { display: flex; flex-direction: column; align-items: center; gap: 14px; color: #c3cff0; }
+  .rail img { width: 42px; background: #fff; border-radius: 12px; padding: 3px; }
+  .rail span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+  .rail span.on { background: #fff; color: #16306b; }
+  .app-frame .list, .app-frame .talk { background: var(--bg); border: 0; border-radius: 18px; overflow: hidden; min-width: 0; }
+  .app-frame .talk { background: var(--wall); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; text-align: center; border-bottom: 1px solid var(--line); margin-bottom: 8px; color: var(--muted); }
+  .tabs span { padding: 8px; }
+  .tabs .on { color: var(--green); font-weight: 600; border-bottom: 2px solid var(--green); }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .duo + .duo { margin-top: 80px; }
+  .duo p { color: var(--muted); max-width: 44ch; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: var(--shadow); }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who i { width: 46px; height: 46px; border-radius: 50%; background: var(--pastel3); display: grid; place-items: center; font-style: normal; font-weight: 700; }
+  .who small { margin-left: auto; }
+  .poster { margin: 16px 0; padding: 44px 24px; border-radius: 16px; background: var(--frame); color: #fff; text-align: center; }
+  .poster b { display: block; font-size: 30px; line-height: 1.15; margin-bottom: 8px; }
+  .id { font-size: 30px; font-weight: 700; letter-spacing: .06em; margin: 16px 0 4px; }
+  @media (max-width: 760px) {
+    .app-frame { grid-template-columns: 1fr; height: 390px; margin-top: 40px; }
+    .app-frame .rail, .app-frame .list, .uni { display: none; }
+    .duo { grid-template-columns: 1fr; gap: 24px; }
+    .duo + .duo { margin-top: 56px; }
+  }
+
+  .bar { height: 82px; }
+  .brand img.seal { width: 60px; height: 60px; background: none; padding: 0; border-radius: 0; margin-right: 6px; }
+  .hero { padding-top: 48px; }
+  .trust { display: flex; flex-direction: column; gap: 14px; font-size: 18px; font-weight: 600; color: #fff; }
+  .trust img { width: 156px; height: 156px; background: none; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 10px 24px rgba(0,0,0,.35)); }
+  .intro { max-width: 60ch; color: var(--muted); margin: -18px 0 36px; }
+  .checks { list-style: none; margin-top: 18px; }
+  .checks li { padding: 9px 0 9px 28px; position: relative; border-bottom: 1px solid var(--line); }
+  .checks li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+  footer .cols { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+  footer img { width: 64px; height: 64px; }
+  footer a { margin-right: 18px; }
+  @media (max-width: 760px) { .brand img.seal { width: 46px; height: 46px; margin: 0; } .brand img:not(.seal) { display: none; } .trust img { width: 116px; height: 116px; } }
+  @media (max-width: 960px) { .nav { display: none; } }
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is NUChat?", "acceptedAnswer": {"@type": "Answer", "text": "NUChat is a web chat and campus updates app for students of the National University of Technology (NUTECH)."}}, {"@type": "Question", "name": "Is there a chat app for NUTECH students?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. NUChat lets students sign up with a NUTECH email and message classmates in the browser."}}, {"@type": "Question", "name": "Where can NUTECH students see campus events?", "acceptedAnswer": {"@type": "Answer", "text": "In NUChat’s Explorer, where students post posters for upcoming events."}}, {"@type": "Question", "name": "Is NUChat an official NUTECH app?", "acceptedAnswer": {"@type": "Answer", "text": "No. NUChat is a student project and is not an official NUTECH website."}}, {"@type": "Question", "name": "Who can join NUChat?", "acceptedAnswer": {"@type": "Answer", "text": "NUTECH University students with a student email address."}}, {"@type": "Question", "name": "I didn’t receive my code. What should I do?", "acceptedAnswer": {"@type": "Answer", "text": "Check your spam folder. After 60 seconds you can ask for a new code."}}, {"@type": "Question", "name": "What if I forget my password?", "acceptedAnswer": {"@type": "Answer", "text": "Choose “Forgot password?” on the login page, enter the code we email you and set a new one."}}, {"@type": "Question", "name": "How do I start a chat?", "acceptedAnswer": {"@type": "Answer", "text": "Ask a classmate for their NUChat ID and use it to start a new chat."}}, {"@type": "Question", "name": "How long does an event poster stay up?", "acceptedAnswer": {"@type": "Answer", "text": "It disappears from Explorer when its event ends."}}, {"@type": "Question", "name": "Can I change my student email?", "acceptedAnswer": {"@type": "Answer", "text": "It cannot be changed from the profile or Settings pages."}}, {"@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. NUChat runs in your web browser on a phone or computer."}}]}</script>
 </head>
 <body>
-<p>Opening NUChat. If you are not redirected, <a href="login.html">continue to login</a>.</p>
+<header class="top">
+  <nav class="wrap bar" aria-label="Main">
+    <a class="brand" href="index.html"><img class="seal" src="assets/images/nutech-logo.png" alt="National University of Technology"><img src="assets/images/nuchat-logo.png" alt="">NUChat</a>
+    <a class="nav" href="#about">About</a>
+    <a class="nav" href="#preview">Explore</a>
+    <a class="nav" href="#features">Features</a>
+    <a class="nav" href="#all">All features</a>
+    <a class="nav" href="#join">How to join</a>
+    <a class="nav" href="#help">Help</a>
+    <a class="btn solid" data-login href="login.html">Log in</a>
+  </nav>
+</header>
+
+<main>
+  <section class="dark-bg hero">
+    <div class="wrap">
+      <div class="trust"><img src="assets/images/nutech-logo.png" alt="NUTECH seal"><span>National University of Technology</span></div>
+      <h1>Stay close to your campus</h1>
+      <p class="lead">NUChat is the web messenger for NUTECH University students. Chat with classmates, discover what’s happening and make new connections.</p>
+      <div class="actions">
+        <a class="btn solid" data-signup href="login.html#signup">Create account</a>
+        <a class="btn outline" data-second data-login href="login.html">Log in</a>
+      </div>
+      <div class="app-frame" role="img" aria-label="Preview of the NUChat chat screen with example messages">
+        <div class="rail"><img src="assets/images/nuchat-logo.png" alt=""><span class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-8 12-8 12 0M16 5c4 0 4 6 0 6M18 14c2 1 3 3 3 6"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></svg></span></div>
+        <div class="list">
+          <b>Chats</b>
+          <div class="tabs"><span class="on">Messages</span><span>Anon</span></div>
+          <div class="row on"><i>A</i><span><b>Ayesha</b><small>See you at the library</small></span></div>
+          <div class="row"><i>U</i><span><b>Usman</b><small>Sent the lab notes</small></span></div>
+          <div class="row"><i>H</i><span><b>Hira</b><small>Thanks a lot!</small></span></div>
+        </div>
+        <div class="talk">
+          <b>Ayesha</b>
+          <div class="msgs">
+            <div class="msg">Are you joining the study session today?</div>
+            <div class="msg me">Yes, right after class.</div>
+            <div class="msg">Great. Bring your notes.</div>
+            <div class="msg me">See you at the library</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="preview">
+    <div class="wrap">
+      <div class="duo">
+        <div><h2>Never miss a campus event</h2><p>Share posters for upcoming events in Explorer. Each one disappears when its event ends, so the feed stays current.</p></div>
+        <div class="card" role="img" aria-label="Example event poster in Explorer">
+          <div class="who"><i>C</i><b>Computing Society</b><small>Ends in 21 h</small></div>
+          <div class="poster"><b>Tech Night 2026</b>Projects, demos and new friends</div>
+          <span><b>Computing Society</b> Bring a classmate along.</span>
+        </div>
+      </div>
+      <div class="duo">
+        <div class="card" role="img" aria-label="Example student profile with a NUChat ID">
+          <div class="who"><i>SA</i><span><b>Sara Ahmed</b><br><small>Computer Science, batch 2025</small></span></div>
+          <div class="id">4827193605</div>
+          <small>Example NUChat ID</small>
+        </div>
+        <div><h2>Your ID, your choice</h2><p>Classmates can start a chat with your random NUChat ID. Share it with people you want to hear from, or get a new one at any time.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="features">
+    <div class="wrap">
+      <h2>Made for student life</h2>
+      <div class="grid">
+        <div><h3>Private conversations</h3><p>Message another student one to one and see when they are online.</p></div>
+        <div><h3>Block when you need to</h3><p>Stop hearing from a student you do not want to talk to.</p></div>
+        <div><h3>Light or dark</h3><p>Choose the look that is comfortable for you.</p></div>
+        <div><h3>Anonymous matching</h3><p>Meet someone new. You become contacts only if you both agree.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="join">
+    <div class="wrap">
+      <h2>Join in three steps</h2>
+      <ol class="steps">
+        <li><h3>Create your account</h3><p>Sign up with your @nutech.edu.pk student email.</p></li>
+        <li><h3>Verify your email</h3><p>Enter the 6-digit code we send you.</p></li>
+        <li><h3>Start chatting</h3><p>Add your picture and bio, then say hello.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="about">
+    <div class="wrap">
+      <h2>One place for NUTECH students</h2>
+      <p class="intro">Campus life moves quickly. Class questions, event announcements and new friendships often end up scattered across many apps. NUChat brings them together in one messenger where accounts start with a NUTECH email.</p>
+      <div class="grid"><div><h3>In class</h3><p>Ask a classmate about today’s lecture, share a reminder or plan a study session.</p></div><div><h3>Around campus</h3><p>See posters for upcoming events and find out what to join next.</p></div><div><h3>Across departments</h3><p>Meet students beyond your own batch and programme.</p></div><div><h3>On any screen</h3><p>Use NUChat in the browser on your laptop or phone, with nothing to install.</p></div></div>
+    </div>
+  </section>
+
+  <section class="sec alt">
+    <div class="wrap">
+      <div class="duo">
+        <div><h2>Anonymous chat, mutual consent</h2><p>Start a conversation with a student you have not met.</p><ul class="checks"><li>You are matched with another student</li><li>Get talking before deciding anything</li><li>You become contacts only when both of you agree</li></ul></div>
+        <div class="card"><h3>Be respectful</h3><p>Treat every match the way you would treat a classmate in person.</p><br><h3>Protect yourself</h3><p>Do not share passwords, codes, money or private details.</p><br><h3>Stay in control</h3><p>Block a student you do not want to hear from.</p><br></div>
+      </div>
+      <div class="duo">
+        <div class="card"><h3>Profile</h3><p>Add your picture, bio and birthdate, alongside your department and batch.</p><br><h3>Appearance</h3><p>Switch between light and dark.</p><br><h3>Notifications</h3><p>Choose how you want to be told about new messages.</p><br><h3>Password</h3><p>Change it from Settings, or reset it with an emailed code.</p><br></div>
+        <div><h2>Make it yours</h2><p>Your account is easy to manage from one Settings page.</p><ul class="checks"><li>Edit your profile at any time</li><li>Copy your NUChat ID or get a new one</li><li>Log out or delete your account</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="all">
+    <div class="wrap">
+      <h2>Everything inside NUChat</h2>
+      <div class="grid"><div><h3>Sign up and log in</h3><ul class="checks"><li>Sign up with your NUTECH email</li><li>Activate your account with a 6-digit code</li><li>Reset a forgotten password with an emailed code</li><li>Tick Remember me to stay logged in</li></ul></div><div><h3>Chats</h3><ul class="checks"><li>Start a chat with a student’s NUChat ID</li><li>Search your chats</li><li>See who is online</li><li>Get new message pop-ups</li></ul></div><div><h3>Anonymous chat</h3><ul class="checks"><li>Open the Anon tab to get matched</li><li>Become contacts only if you both agree</li></ul></div><div><h3>Explorer</h3><ul class="checks"><li>Upload a poster for an upcoming event</li><li>Set when the event ends</li><li>Posters disappear after the event</li><li>Send and review connection requests</li></ul></div><div><h3>Profile and pictures</h3><ul class="checks"><li>Upload and change your profile picture</li><li>Add a bio and birthdate</li><li>Show your department and batch</li><li>Copy your NUChat ID or get a new one</li></ul></div><div><h3>Privacy choices</h3><ul class="checks"><li>Picture, bio and birthdate</li><li>Online status and last seen</li><li>Choose Everyone, My contacts or Nobody</li><li>Preview your profile as others see it</li></ul><p><small>Privacy choices are not yet enforced by the server.</small></p></div><div><h3>Settings</h3><ul class="checks"><li>Account details and password</li><li>Notifications for messages and sound</li><li>Light or dark appearance</li><li>Blocked students</li></ul></div><div><h3>Your account</h3><ul class="checks"><li>Log out when you finish</li><li>Delete your account from Settings</li></ul></div></div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="nutech-chat">
+    <div class="wrap">
+      <h2>NUTECH chat and campus updates</h2>
+      <p class="intro">NUChat is built for students of the National University of Technology (NUTECH). It combines private chat with a place to share what is happening on campus.</p>
+      <div class="grid">
+        <div><h3>A chat app for NUTECH students</h3><p>Sign up with a NUTECH student email, connect with classmates using a NUChat ID and message them from your phone or laptop.</p></div>
+        <div><h3>NUTECH events and posters</h3><p>Explorer is where students share posters for upcoming events, such as society activities and meet-ups.</p></div>
+      </div>
+      <p><small>NUChat is a student project and is not an official NUTECH website.</small></p>
+    </div>
+  </section>
+
+  <section class="sec" id="help">
+    <div class="wrap faq">
+      <h2>Common questions</h2>
+      <details><summary>What is NUChat?</summary><p>NUChat is a web chat and campus updates app for students of the National University of Technology (NUTECH).</p></details>
+      <details><summary>Is there a chat app for NUTECH students?</summary><p>Yes. NUChat lets students sign up with a NUTECH email and message classmates in the browser.</p></details>
+      <details><summary>Where can NUTECH students see campus events?</summary><p>In NUChat’s Explorer, where students post posters for upcoming events.</p></details>
+      <details><summary>Is NUChat an official NUTECH app?</summary><p>No. NUChat is a student project and is not an official NUTECH website.</p></details>
+      <details><summary>Who can join NUChat?</summary><p>NUTECH University students with a student email address.</p></details>
+      <details><summary>I didn’t receive my code. What should I do?</summary><p>Check your spam folder. After 60 seconds you can ask for a new code.</p></details>
+      <details><summary>What if I forget my password?</summary><p>Choose “Forgot password?” on the login page, enter the code we email you and set a new one.</p></details>
+      <details><summary>How do I start a chat?</summary><p>Ask a classmate for their NUChat ID and use it to start a new chat.</p></details>
+      <details><summary>How long does an event poster stay up?</summary><p>It disappears from Explorer when its event ends.</p></details>
+      <details><summary>Can I change my student email?</summary><p>It cannot be changed from the profile or Settings pages.</p></details>
+      <details><summary>Do I need to install anything?</summary><p>No. NUChat runs in your web browser on a phone or computer.</p></details>
+    </div>
+  </section>
+
+  <section class="dark-bg sec">
+    <div class="wrap">
+      <h2>Your classmates are a message away</h2>
+      <a class="btn solid" data-signup href="login.html#signup">Create account</a>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap cols"><img src="assets/images/nutech-logo.png" alt="NUTECH seal"><span>NUChat, a messenger for NUTECH University students.</span><nav aria-label="Footer"><a href="#about">About</a><a href="#features">Features</a><a href="#help">Help</a><a data-login href="login.html">Log in</a></nav></div></footer>
+
+<script>
+  // Signed in with "Remember me": offer to open the app instead of logging in again.
+  if (hasLogin() && localStorage.getItem(keepKey(tabAccount))) {
+    document.querySelector("[data-second]").hidden = true;
+    document.querySelectorAll("[data-login], [data-signup]").forEach(link => {
+      link.href = "chat.html";
+      link.textContent = "Open NUChat";
+    });
+  }
+</script>
 </body>
 </html>

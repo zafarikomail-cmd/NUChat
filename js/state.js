@@ -8,6 +8,22 @@ const DEFAULT_PHOTO = "assets/images/default-avatar.png";
 // Each tab stays on its own account. A new tab starts with the last one used.
 const tabAccount = sessionStorage.getItem("nuchat-who") || localStorage.getItem("nuchat-who") || "";
 if (tabAccount) sessionStorage.setItem("nuchat-who", tabAccount);
+// ---------- Login gate ----------
+// "Remember me" keeps the login in localStorage. Without it, the login lives only in this tab (sessionStorage).
+const keepKey = email => "nuchat-keep:" + email;
+// Remove saved logins that were never marked "Remember me".
+Object.keys(localStorage)
+  .filter(k => k.startsWith("nuchat-auth:") && !localStorage.getItem(keepKey(k.slice(12))))
+  .forEach(k => localStorage.removeItem(k));
+const hasLogin = () => !!tabAccount &&
+  !!(sessionStorage.getItem("nuchat-auth:" + tabAccount) || localStorage.getItem("nuchat-auth:" + tabAccount));
+// Private pages: leave before anything saved in this browser is drawn.
+if (/\/(chat|groups|explorer|profile|settings)(\.html)?$/i.test(location.pathname) && !hasLogin()) {
+  document.documentElement.style.display = "none";
+  location.replace("login.html");
+}
+addEventListener("pageshow", event => { if (event.persisted) location.reload(); }); // Back button after logout
+
 const prefixFor = email => email ? `nuchat:${email}:` : "nuchat:";
 
 const store = {
