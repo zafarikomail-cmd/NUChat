@@ -16,17 +16,22 @@
 <body class="app two" data-page="explorer">
 <nav id="rail" aria-label="Main"></nav>
 <main class="page">
-  <div class="page-inner">
-    <header class="ex-head">
-      <div>
-        <h1>Explorer</h1>
-        <p class="sub">Posters for upcoming events. Each one disappears when its event ends.</p>
+  <header class="ex-topbar">
+    <div class="ex-topbar-in">
+      <div class="ex-title">
+        <span class="ex-badge" data-icon="explorer" aria-hidden="true"></span>
+        <div>
+          <h1>Explorer</h1>
+          <p>Posters for upcoming events. Each one disappears when its event ends.</p>
+        </div>
       </div>
       <div class="ex-head-actions">
         <button type="button" class="secondary" id="requests-open">Requests<span class="badge" id="requests-count" hidden></span></button>
         <button type="button" class="primary" id="add-poster">Add poster</button>
       </div>
-    </header>
+    </div>
+  </header>
+  <div class="page-inner">
     <p id="ex-status" class="sub" role="status"></p>
     <div id="feed" class="feed"></div>
   </div>
@@ -41,10 +46,16 @@
     <p id="poster-size" class="sub"></p>
     <label>Caption (optional)
       <textarea id="poster-caption" maxlength="200" rows="2" placeholder="What is the event?"></textarea>
+      <small id="caption-count" class="sub">0/200</small>
     </label>
     <label>When does the event end?
       <input type="datetime-local" id="ends-at" required>
     </label>
+    <div class="ex-quick" aria-label="Quick end times">
+      <button type="button" class="secondary" data-hours="24">In 1 day</button>
+      <button type="button" class="secondary" data-hours="72">In 3 days</button>
+      <button type="button" class="secondary" data-hours="168">In 1 week</button>
+    </div>
     <p id="add-error" class="error" role="alert"></p>
     <div class="ex-actions">
       <button type="button" class="link" id="add-cancel">Cancel</button>
@@ -64,17 +75,26 @@
   <div class="dialog-body" id="requests-list"></div>
 </dialog>
 
-<dialog class="modal" id="view-dialog">
-  <img id="view-image" alt="Event poster">
-  <p id="view-name" class="who"></p>
-  <p id="view-caption"></p>
-  <p id="view-ends" class="sub"></p>
-  <div class="ex-actions">
-    <button type="button" class="link" id="view-close">Close</button>
-    <button type="button" class="secondary" id="view-download">Download</button>
-    <button type="button" class="secondary" id="view-full">Full screen</button>
-    <button type="button" class="secondary" id="view-report">Report</button>
-    <button type="button" class="secondary danger-text" id="view-delete" hidden>Delete</button>
+<dialog class="modal" id="view-dialog" aria-label="Poster">
+  <div id="view-stage">
+    <div class="view-top">
+      <button type="button" class="icon" id="view-close" data-icon="close" aria-label="Close" title="Close"></button>
+      <div class="view-who">
+        <span id="view-avatar"></span>
+        <div class="view-who-text">
+          <p id="view-name" class="who"></p>
+          <p id="view-ends" class="sub"></p>
+        </div>
+      </div>
+      <div class="view-tools">
+        <button type="button" class="icon" id="view-report" data-icon="flag" aria-label="Report" title="Report"></button>
+        <button type="button" class="icon danger-text" id="view-delete" data-icon="trash" aria-label="Delete my poster" title="Delete my poster" hidden></button>
+        <button type="button" class="icon" id="view-download" data-icon="download" aria-label="Download" title="Download"></button>
+        <button type="button" class="icon" id="view-full" data-icon="expand" aria-label="Full screen" title="Full screen"></button>
+      </div>
+    </div>
+    <img id="view-image" alt="Event poster">
+    <p id="view-caption"></p>
   </div>
 </dialog>
 

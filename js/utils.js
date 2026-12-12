@@ -12,7 +12,8 @@ function el(tag, className = "", text = "") {
 function toast(text) {
   const node = el("div", "toast", text);
   node.setAttribute("role", "status");
-  document.body.append(node);
+  // An open window covers the page, so the message goes inside it.
+  (document.fullscreenElement || document.querySelector("dialog[open]") || document.body).append(node);
   setTimeout(() => node.remove(), 2600);
 }
 

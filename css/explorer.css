@@ -20,9 +20,5 @@
 .ex-form textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 #view-dialog { width: min(720px, 96vw); }
 #view-image { max-height: 72dvh; object-fit: contain; }
-#view-image:fullscreen { max-height: none; width: 100vw; height: 100vh; background: #000; cursor: zoom-out; }
-#view-dialog.fs { width: 100vw; max-height: none; height: 100dvh; border-radius: 0; background: #000; color: #fff; }
-#view-dialog.fs #view-image { max-height: 80dvh; }
 .who { font-weight: 600; margin-top: 8px; }
 #view-caption { margin: 4px 0; overflow-wrap: anywhere; }
-@media (max-width: 720px) { #view-dialog .ex-actions { flex-wrap: wrap; justify-content: center; } }
